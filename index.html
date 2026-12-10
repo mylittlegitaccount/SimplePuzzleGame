@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<title>Simple Puzzle Game</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Simple Puzzle">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#17232c;color:#f4efe4;font:600 22px -apple-system,"Helvetica Neue",Arial,sans-serif}
+input{-webkit-user-select:text;user-select:text;font:22px -apple-system,Arial,sans-serif;width:520px;max-width:90%;padding:14px;border-radius:8px;border:2px solid #5d7886;margin:10px 0 22px;background:#fff;color:#111}
+.scr{position:absolute;left:0;top:0;right:0;bottom:0;display:none}
+.mid{position:absolute;left:0;right:0;top:0;bottom:0;display:flex;align-items:center;justify-content:center}
+.col{flex-direction:column}
+h1{position:absolute;top:44px;left:0;right:0;margin:0;text-align:center;font:700 52px Georgia,"Times New Roman",serif;letter-spacing:1px}
+.btn{min-height:68px;padding:0 38px;margin:0 14px;border:0;border-radius:10px;background:#f2c14e;color:#1b2630;font:700 28px -apple-system,Arial,sans-serif}
+.alt{background:#8fc1b5}
+.rnd{position:absolute;width:64px;height:64px;border-radius:50%;border:3px solid #f2c14e;background:#17232c;color:#f2c14e;font-size:32px;padding:0}
+.br{right:22px;bottom:22px}.bl{left:22px;bottom:22px}
+.credit{position:absolute;left:0;right:0;bottom:16px;margin:0;text-align:center;font-size:15px;color:#7f97a4;font-weight:400}
+#cards{display:flex;justify-content:center;margin-bottom:10px}
+.card{position:relative;width:22vw;height:28vw;max-height:300px;margin:0 1vw 22px;border:4px solid #f2c14e;border-radius:10px;overflow:hidden;background:#10191f}
+.card img{width:100%;height:100%;object-fit:cover;display:block}
+#msg,#smsg{min-height:30px;margin:14px 20px 0;text-align:center;font-weight:400;color:#cfd9de}
+#stage{position:absolute;left:0;top:0;bottom:0;right:128px;overflow:hidden;background:#22323d;border-top:3px solid #000;border-bottom:3px solid #000}
+#world{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0}
+#board{position:absolute;left:0;top:0;width:900px;height:600px;background:#2e434f;outline:3px dashed #5d7886;outline-offset:6px}
+.p{position:absolute;left:0;top:0}
+.tp{display:block;margin:6px auto}
+#tray{position:absolute;right:0;top:0;bottom:0;width:128px;background:#10191f}
+#tbar{position:absolute;left:0;right:0;top:0;height:48px;z-index:2;background:#10191f;padding:4px 4px 0;border-bottom:1px solid #2c4160;text-align:center}
+#trow{display:flex;justify-content:center;flex-wrap:nowrap}
+#tbar button{flex:none;width:34px;height:36px;margin:0 2px;border-radius:8px;border:2px solid #f2c14e;background:transparent;color:#f2c14e;font-size:15px;padding:0}
+#tlist{position:absolute;left:0;right:0;top:48px;bottom:72px;overflow-y:scroll;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+#tlist::-webkit-scrollbar{display:none;width:0;height:0}
+.col2{display:flex;flex-direction:column;align-items:center;width:100%}
+#szv{min-width:290px;text-align:center;font-size:24px}
+.note{margin:6px 30px 0;text-align:center;font-weight:400;color:#9db0c9;font-size:17px}
+#bGameBack{width:51px;height:51px;font-size:26px;left:50%;margin-left:-26px;bottom:10px}
+#bGameSet{width:51px;height:51px;font-size:26px;left:12px;bottom:12px;display:none;z-index:3}
+input[type=checkbox]{width:30px;height:30px;margin:0 12px 0 0;padding:0}
+.chk{display:flex;align-items:center;margin-top:18px;font-size:20px}
+.note2{margin:8px 30px 0;text-align:center;font-weight:400;color:#9db0c9;font-size:16px}
+#done{display:none;position:absolute;left:0;right:0;bottom:14px;text-align:center}
+#done p{margin:0 0 10px;font-size:26px}
+#load{display:none;position:absolute;left:0;top:0;right:0;bottom:0;background:#17232c;text-align:center;padding-top:340px}
+.blur img{-webkit-filter:blur(18px);filter:blur(18px);transform:scale(1.25)}
+.blur:after{content:"?";position:absolute;left:0;right:0;top:0;bottom:0;display:flex;align-items:center;justify-content:center;font:700 90px Georgia,serif;color:#fff;text-shadow:0 2px 12px #000}
+.lbl{margin-top:16px}
+.row{display:flex;align-items:center;justify-content:center;width:100%}
+.row input{width:430px;margin:10px 10px}
+.sm{min-height:56px;font-size:22px;padding:0 22px;margin:0}
+.seg{display:flex;margin-top:8px}
+.seg button{min-height:56px;padding:0 20px;margin:0 6px;border-radius:10px;border:2px solid #5d7886;background:transparent;color:#cfd9de;font:600 20px -apple-system,Arial,sans-serif}
+.seg button.on{background:#f2c14e;color:#1b2630;border-color:#f2c14e}
+#ddesc{margin:10px 30px 0;min-height:44px;text-align:center;font-weight:400;color:#cfd9de;font-size:19px}
+</style>
+</head>
+<body>
+<div id="home" class="scr"><h1>Simple Puzzle Game</h1>
+<div class="mid"><button class="btn" id="bNew">Nytt pussel</button><button class="btn alt" id="bCont">Fortsätt</button></div>
+<button class="rnd br" data-go="set">&#9881;&#xFE0E;</button></div>
+
+<div id="pick" class="scr">
+<div class="mid col"><div id="cards"></div><button class="btn" id="bMore">Nya förslag</button><p id="msg"></p></div>
+<button class="rnd bl" data-go="home">&larr;</button><button class="rnd br" data-go="set">&#9881;&#xFE0E;</button>
+<p class="credit">Bilder från Pixabay och Wikipedia</p></div>
+
+<div id="set" class="scr">
+<div class="mid col"><div id="keyrow" class="col2"><div>Pixabay API-nyckel (valfri)</div>
+<div class="row"><input id="key" autocomplete="off" autocapitalize="off" autocorrect="off"></div></div>
+<div class="lbl">Bitstorlek</div><div class="row"><button class="btn sm" id="bSm">&minus;</button><span id="szv"></span><button class="btn sm" id="bBg">+</button></div><p class="note">Gäller nästa nya pussel. Ett pågående pussel fortsätter som det är.</p>
+<div class="lbl">Svårighet</div><div class="seg" id="segD"></div><p id="ddesc"></p><p class="note2">Snäppavstånd och konturer ändras direkt i ett pågående pussel. Formerna ändras först i nästa nya pussel.</p>
+<label class="chk"><input type="checkbox" id="chkG">Visa inställningsknapp i pusselvyn</label><p id="smsg"></p></div>
+<button class="rnd br" id="bSetBack">&larr;</button></div>
+
+<div id="game" class="scr">
+<div id="stage"><div id="world"><div id="board"></div></div>
+<div id="done"><p id="dtxt"></p><button class="btn" id="bMenu">Till huvudmenyn</button></div></div>
+<div id="tray"><div id="tbar"><div id="trow"><button id="tBig">&#9664;</button><button id="tSm">&#9654;</button></div></div><div id="tlist"></div><button class="rnd" id="bGameBack">&larr;</button></div>
+<button class="rnd" id="bGameSet">&#9881;&#xFE0E;</button>
+<div id="load">Läser in bilden…</div></div>
+
+<script>
+(function () {
+'use strict';
+var R = 1.5, TOLK = [0.35, 0.25, 0.15], BASE = 54, COLS, ROWS, CW, CH, SZ, M, PW, PH, TS, TOL, GW = 900, GH = 600, DIFF = 1, keyOK = null;
+function opt(k, d) { var v = sget(k); return v === null ? d : +v; }
+function psz() { return opt("rps_psz", 100); }
+function sizePx() { return Math.round(BASE * psz() / 100); }
+function ts0(S) { return Math.min(110, Math.round((S + 2 * Math.round(S * 0.32)) * 0.9)); }
+function tsFor(S) { return Math.max(30, Math.min(150, Math.round(ts0(S) * (1 + 0.02 * opt("rps_tk", 0))))); }
+function lwFor(ts) { return Math.max(84, ts + 18); }
+function setTS() { TS = tsFor(SZ); }
+/* the grid fills the screen minus the list (and the 2 x 3 px black borders); pieces are as square as the fit allows */
+function geom(S) {
+  var lw = lwFor(tsFor(S)), aw = window.innerWidth - lw, ah = window.innerHeight - 6,
+      c = Math.max(2, Math.round(aw / S)), r = Math.max(2, Math.round(ah / S));
+  return { c: c, r: r, cw: Math.floor(aw / c), ch: Math.floor(ah / r) };
+}
+function cfg(S, st) {
+  var g = st || geom(S);
+  DIFF = opt("rps_diff", 1); SZ = S; COLS = g.c; ROWS = g.r; CW = g.cw; CH = g.ch; GW = COLS * CW; GH = ROWS * CH;
+  M = Math.round(Math.max(CW, CH) * 0.32); PW = CW + 2 * M; PH = CH + 2 * M; setTS(); TOL = Math.min(CW, CH) * TOLK[DIFF];
+}
+var $ = function (i) { return document.getElementById(i); };
+function sget(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function sset(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+function sdel(k) { try { localStorage.removeItem(k); } catch (e) {} }
+function rnd(a) { return a[Math.floor(Math.random() * a.length)]; }
+
+/* ---------- screens ---------- */
+var cur = "home", prev = "home";
+function show(n) {
+  var a = document.querySelectorAll(".scr"), i;
+  for (i = 0; i < a.length; i++) a[i].style.display = "none";
+  $(n).style.display = "block";
+  if (n === "set") prev = cur;
+  cur = n;
+  if (n === "home") $("bCont").style.display = sget("rps_state") ? "" : "none";
+}
+var gos = document.querySelectorAll("[data-go]"), gi;
+for (gi = 0; gi < gos.length; gi++) gos[gi].onclick = function () { show(this.getAttribute("data-go")); };
+$("bNew").onclick = function () { show("pick"); loadPicks(); };
+$("bMore").onclick = loadPicks;
+var kin = $("key"), kt = 0;
+kin.value = sget("rps_key") || "";
+function keyMsg(ok, why) {
+  keyOK = ok; $("keyrow").style.display = ok ? "none" : "";
+  $("smsg").textContent = ok ? "Nyckeln fungerar, så fältet göms." : why === "none" ? "Ingen API-nyckel. Spelet använder Wikipedia-bilder tills du lägger in en." : why === "net" ? "Kunde inte kontrollera nyckeln (ingen uppkoppling?)." : "API-nyckeln fungerar inte. Kontrollera den.";
+}
+function checkKey(cb) {
+  var k = sget("rps_key");
+  if (!k) return cb(false, "none");
+  fetch("https://pixabay.com/api/?key=" + encodeURIComponent(k) + "&q=test&per_page=3")
+    .then(function (r) { if (!r.ok) throw new Error("bad"); return r.json(); })
+    .then(function (d) { if (!d || !d.hits) throw new Error("bad"); cb(true, "ok"); })
+    .catch(function (e) { cb(false, e && e.message === "bad" ? "bad" : "net"); });
+}
+kin.oninput = function () { sset("rps_key", kin.value.replace(/\s/g, "")); $("smsg").textContent = "Kontrollerar…"; clearTimeout(kt); kt = setTimeout(function () { checkKey(keyMsg); }, 700); };
+function drawSz() { var g = geom(sizePx()); $("szv").textContent = psz() + " %  ·  ca " + g.c * g.r + " bitar"; }
+$("bSm").onclick = function () { sset("rps_psz", Math.max(80, psz() - 2)); drawSz(); };
+$("bBg").onclick = function () { sset("rps_psz", Math.min(200, psz() + 2)); drawSz(); };
+drawSz();
+var DD = ["Alla bitar har egna, tydliga former, kanterna ligger först, bitarna snäpper lätt och konturerna syns väl.", "Bitarna har lite olika former och snäpper normalt.", "Alla knoppar ser likadana ut, konturerna är svaga och bitarna måste placeras ganska exakt."];
+function seg(id, labels, key, def, note) {
+  var box = $(id), sel = opt(key, def), bs = [];
+  function draw() { bs.forEach(function (b, i) { b.className = i === sel ? "on" : ""; }); if (note) $("ddesc").textContent = DD[sel]; }
+  labels.forEach(function (l, i) {
+    var b = document.createElement("button"); b.textContent = l; bs.push(b);
+    b.onclick = function () {
+      if (sel !== i) {
+        sel = i; sset(key, i);
+      }
+      draw();
+    };
+    box.appendChild(b);
+  });
+  draw();
+}
+seg("segD", ["Lätt", "Medel", "Svår"], "rps_diff", 1, true);
+$("bSetBack").onclick = function () {
+  $("smsg").textContent = ""; show(prev);
+  if (prev === "pick" && !$("cards").children.length) loadPicks();
+  if (prev === "game") liveDiff();
+};
+var cg = $("chkG");
+cg.checked = opt("rps_gset", 0) === 1;
+function gsetShow() { $("bGameSet").style.display = cg.checked ? "block" : "none"; }
+cg.onchange = function () { sset("rps_gset", cg.checked ? 1 : 0); gsetShow(); };
+gsetShow();
+
+/* ---------- picking pictures ---------- */
+var TH = [
+  { w: 25, t: "photo", q: ["lion", "elephant", "tiger", "parrot", "fox", "owl", "horse", "dolphin", "butterfly", "wolf", "deer", "giraffe", "zebra", "panda", "eagle", "flamingo", "kingfisher", "leopard"] },
+  { w: 25, t: "photo", q: ["flower", "rose", "tulip", "orchid", "sunflower", "lavender", "lotus", "cherry blossom", "fern", "poppy", "water lily", "hydrangea"] },
+  { w: 25, t: "photo", q: ["mountain landscape", "lake", "waterfall", "sunset landscape", "forest", "beach", "fjord", "meadow", "northern lights", "canyon", "autumn forest"] },
+  { w: 15, t: "illustration", q: ["painting", "oil painting", "watercolor", "impressionist painting", "landscape painting"] },
+  { w: 10, t: "photo", q: ["cathedral", "castle", "temple", "palace", "old town architecture", "monastery"] }
+];
+var BAD = /\b(man|men|woman|women|girl|girls|boy|boys|child|children|kid|kids|baby|people|person|portrait|human|face|couple|family|crowd|tourist|tourists|bride|groom|wedding|model|lady|female|male|selfie|hand|hands|bikini|dancer|player|student|worker|rider|jockey|friends|team|group|hiker|climber|surfer|swimmer|fisherman)\b/i;
+TH[0].a = ["Red_fox", "Snow_leopard", "Atlantic_puffin", "Bald_eagle", "Greater_flamingo", "Giant_panda", "Peafowl", "Monarch_butterfly", "Arctic_fox", "Common_kingfisher", "Siberian_tiger", "African_elephant", "Giraffe", "Plains_zebra", "Polar_bear", "Barn_owl", "Lion", "Cheetah", "Red_panda"];
+TH[1].a = ["Tulip", "Sunflower", "Lavender", "Nelumbo_nucifera", "Cherry_blossom", "Poppy", "Nymphaea", "Hydrangea", "Orchidaceae", "Rose", "Daffodil", "Bluebell", "Magnolia", "Peony", "Iris_(plant)"];
+TH[2].a = ["Matterhorn", "Mount_Fuji", "Lake_Louise_(Alberta)", "Iguazu_Falls", "Plitvice_Lakes_National_Park", "Geirangerfjord", "Torres_del_Paine_National_Park", "Lofoten", "Yosemite_Valley", "Dolomites", "Milford_Sound", "Antelope_Canyon", "Mount_Rainier", "Lake_Bled"];
+TH[3].a = ["The_Starry_Night", "Water_Lilies", "The_Great_Wave_off_Kanagawa", "Impression,_Sunrise", "The_Hay_Wain"];
+TH[4].a = ["Neuschwanstein_Castle", "Taj_Mahal", "Hagia_Sophia", "Notre-Dame_de_Paris", "Alhambra", "Angkor_Wat", "Mont-Saint-Michel", "Sagrada_Família", "Petra", "Kinkaku-ji", "Chartres_Cathedral", "Hallstatt"];
+function theme() { var t = Math.random() * 100, s = 0, i; for (i = 0; i < TH.length; i++) { s += TH[i].w; if (t < s) return TH[i]; } return TH[0]; }
+function pix(th, k) {
+  return fetch("https://pixabay.com/api/?key=" + encodeURIComponent(k) + "&q=" + encodeURIComponent(rnd(th.q)) + "&image_type=" + th.t +
+    "&orientation=horizontal&min_width=1000&min_height=650&safesearch=true&per_page=40&page=" + (1 + Math.floor(Math.random() * 2)))
+    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function (d) {
+      var h = (d.hits || []).filter(function (x) { return !BAD.test(x.tags); }), u;
+      if (!h.length) return null;
+      h = rnd(h); u = h.webformatURL;
+      return { id: "p" + h.id, thumb: u, urls: [[u.replace("_640", "_960"), 1], [u, 1], [u, 0]] };
+    });
+}
+/* no API key needed: lead pictures of Wikipedia articles (free, hotlink-friendly) */
+function wiki(th) {
+  var t = rnd(th.a);
+  return fetch("https://en.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(t))
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (d) {
+      var o = d && d.originalimage, s = d && d.thumbnail;
+      if (!o || !s || o.width < 1000 || o.width < o.height * 1.2 || !/\/\d+px-/.test(s.source)) return null;
+      function w(n) { return s.source.replace(/\/\d+px-/, "/" + n + "px-"); }
+      return { id: "w" + t, thumb: w(500), urls: [[w(1280), 1], [w(960), 1], [w(960), 0]] };
+    });
+}
+function one() {
+  var th = theme(), k = sget("rps_key");
+  if (!k || keyOK === false) return wiki(th);
+  return pix(th, k).catch(function () { return wiki(th); });
+}
+var pickTok = 0;
+function loadPicks() {
+  var box = $("cards"), msg = $("msg"), got = [], tries = 0, err = false, tok = ++pickTok, k = sget("rps_key");
+  box.innerHTML = ""; msg.textContent = "Hämtar bilder…";
+  (function step() {
+    var ps = [], i, n = (4 - got.length) * (k ? 1 : 2);
+    for (i = 0; i < n; i++) ps.push(one().catch(function () { err = true; return null; }));
+    Promise.all(ps).then(function (r) {
+      if (tok !== pickTok) return;
+      r.forEach(function (h) { if (h && got.length < 4 && !got.some(function (g) { return g.id === h.id; })) got.push(h); });
+      if (got.length < 4 && ++tries < 6) return step();
+      msg.textContent = got.length ? "" : (err ? "Kunde inte hämta bilder. Kontrollera internet." : "Hittade inga bilder. Försök igen.");
+      got.forEach(function (h, n) {
+        var c = document.createElement("div"), im = new Image();
+        c.className = "card" + (n === 3 ? " blur" : ""); im.src = h.thumb; c.appendChild(im);
+        c.onclick = function () { begin(h); };
+        box.appendChild(c);
+      });
+    });
+  })();
+}
+
+/* ---------- puzzle state ---------- */
+var stage = $("stage"), world = $("world"), board = $("board"), tray = $("tlist");
+var P = [], vs, hs, ov, oh, srcC, moves = 0, base = 0, t0 = 0, complete = false, view = { x: 0, y: 0, s: 1 };
+
+function apply() { world.style.transform = "translate3d(" + view.x + "px," + view.y + "px,0) scale(" + view.s + ")"; }
+function layout() { var lw = lwFor(TS); $("tray").style.width = lw + "px"; stage.style.right = lw + "px"; }
+function fit(h) {
+  var w = stage.clientWidth, hh = stage.clientHeight - (h || 0), s = Math.min(w / GW, hh / GH);
+  view.s = s; view.x = (w - GW * s) / 2; view.y = (hh - GH * s) / 2; apply();
+}
+function setPos(p) { p.el.style.transform = "translate3d(" + (p.x - M) + "px," + (p.y - M) + "px,0)"; }
+function isEdge(p) { return p.c === 0 || p.r === 0 || p.c === COLS - 1 || p.r === ROWS - 1; }
+function isHome(p) { return !p.tray && Math.abs(p.x - p.c * CW) < 1.5 && Math.abs(p.y - p.r * CH) < 1.5; }
+function place(p) {
+  var e = p.el;
+  if (p.tray) { e.className = "tp"; e.style.width = TS + "px"; e.style.height = Math.round(TS * PH / PW) + "px"; e.style.transform = ""; }
+  else { e.className = "p"; e.style.width = PW + "px"; e.style.height = PH + "px"; setPos(p); }
+}
+function mem(p) { return P.filter(function (q) { return q.g === p.g; }); }
+/* per-edge knob variation: [shift along edge, size]. Lätt = distinct shapes, Svår = identical knobs */
+function jit(a, b) {
+  var o = [], i, j, d = [0.12, 0.05, 0][DIFF];
+  for (i = 0; i < a; i++) {
+    o[i] = [];
+    for (j = 0; j < b; j++) o[i][j] = [(Math.random() * 2 - 1) * d, DIFF === 0 ? 0.85 + Math.random() * 0.15 : (DIFF === 1 ? 0.95 + Math.random() * 0.05 : 1)];
+  }
+  return o;
+}
+function grid(a, b) { var o = [], i, j; for (i = 0; i < a; i++) { o[i] = []; for (j = 0; j < b; j++) o[i][j] = Math.random() < 0.5 ? 1 : -1; } return o; }
+
+/* classic knob edge: o = +1 tab outwards, -1 socket, 0 flat */
+function edge(x, ax, ay, bx, by, o, j, sg) {
+  if (!o) { x.lineTo(bx, by); return; }
+  var dx = bx - ax, dy = by - ay, nx = dy * o, ny = -dx * o, sh = j ? sg * j[0] : 0, sc = j ? j[1] : 1;
+  function Pt(u, v) { u += sh; v *= sc; return [ax + dx * u + nx * v, ay + dy * u + ny * v]; }
+  function B(a, b, c) { x.bezierCurveTo(a[0], a[1], b[0], b[1], c[0], c[1]); }
+  var q = Pt(0.35, 0); x.lineTo(q[0], q[1]);
+  B(Pt(0.35, 0.06), Pt(0.30, 0.10), Pt(0.30, 0.17));
+  B(Pt(0.22, 0.34), Pt(0.78, 0.34), Pt(0.70, 0.17));
+  B(Pt(0.70, 0.10), Pt(0.65, 0.06), Pt(0.65, 0));
+  x.lineTo(bx, by);
+}
+function drawPart(x, c0, r0) {
+  var sx = c0 * CW - M, sy = r0 * CH - M, sw = PW, sh = PH, dx = 0, dy = 0;
+  if (sx < 0) { dx = -sx; sw += sx; sx = 0; }
+  if (sy < 0) { dy = -sy; sh += sy; sy = 0; }
+  if (sx + sw > GW) sw = GW - sx;
+  if (sy + sh > GH) sh = GH - sy;
+  x.drawImage(srcC, sx * R, sy * R, sw * R, sh * R, dx, dy, sw, sh);
+}
+function mk(p, c) {
+  c = c || document.createElement("canvas");
+  var x, c0 = p.c, r0 = p.r, L = M, T = M, Rt = M + CW, Bt = M + CH;
+  c.width = PW * R; c.height = PH * R; x = c.getContext("2d"); x.scale(R, R);
+  x.beginPath(); x.moveTo(L, T);
+  edge(x, L, T, Rt, T, r0 > 0 ? -hs[r0 - 1][c0] : 0, r0 > 0 ? oh[r0 - 1][c0] : null, 1);
+  edge(x, Rt, T, Rt, Bt, c0 < COLS - 1 ? vs[r0][c0] : 0, c0 < COLS - 1 ? ov[r0][c0] : null, 1);
+  edge(x, Rt, Bt, L, Bt, r0 < ROWS - 1 ? hs[r0][c0] : 0, r0 < ROWS - 1 ? oh[r0][c0] : null, -1);
+  edge(x, L, Bt, L, T, c0 > 0 ? -vs[r0][c0 - 1] : 0, c0 > 0 ? ov[r0][c0 - 1] : null, -1);
+  x.closePath(); x.save(); x.clip();
+  drawPart(x, c0, r0);
+  x.restore();
+  x.lineJoin = "round"; x.lineWidth = 2; x.strokeStyle = "rgba(0,0,0," + [0.55, 0.4, 0.16][DIFF] + ")"; x.stroke();
+  return c;
+}
+function makeSrc(img) {
+  var c = document.createElement("canvas"), x, s, w, h;
+  c.width = GW * R; c.height = GH * R; x = c.getContext("2d");
+  s = Math.max(c.width / img.width, c.height / img.height); w = img.width * s; h = img.height * s;
+  x.drawImage(img, (c.width - w) / 2, (c.height - h) / 2, w, h);
+  return c;
+}
+function tryLoad(list, cb) {
+  (function go(k) {
+    if (k >= list.length) return cb(null);
+    var im = new Image();
+    if (list[k][1]) im.crossOrigin = "anonymous";
+    im.onload = function () { cb(im, list[k]); };
+    im.onerror = function () { go(k + 1); };
+    im.src = list[k][0];
+  })(0);
+}
+function build(st) {
+  var k = world.children, i, p, q, order = [];
+  cfg(st ? st.S : sizePx(), st && st.g);
+  board.style.width = GW + "px"; board.style.height = GH + "px"; layout();
+  for (i = k.length - 1; i >= 0; i--) if (k[i] !== board) world.removeChild(k[i]);
+  tray.innerHTML = ""; P = []; complete = false;
+  moves = st ? st.m : 0; base = st ? st.t : 0; t0 = Date.now();
+  vs = st ? st.vs : grid(ROWS, COLS - 1); hs = st ? st.hs : grid(ROWS - 1, COLS);
+  ov = st ? st.ov : jit(ROWS, COLS - 1); oh = st ? st.oh : jit(ROWS - 1, COLS);
+  for (i = 0; i < COLS * ROWS; i++) {
+    p = { i: i, c: i % COLS, r: Math.floor(i / COLS), x: 0, y: 0, g: i, tray: true };
+    if (st) { q = st.p[i]; p.x = q[0]; p.y = q[1]; p.g = q[2]; p.tray = !!q[3]; }
+    p.el = mk(p); p.el.p = p; P.push(p); order.push(i);
+  }
+  if (st) order = st.o;
+  else {
+    order.sort(function () { return Math.random() - 0.5; });
+    if (DIFF === 0) order = order.filter(function (i) { return isEdge(P[i]); }).concat(order.filter(function (i) { return !isEdge(P[i]); }));
+  }
+  order.forEach(function (i) { var p = P[i]; if (p.tray) { place(p); tray.appendChild(p.el); } });
+  P.forEach(function (p) { if (!p.tray) { world.appendChild(p.el); place(p); } });
+  P.forEach(function (p) { if (isHome(p)) world.insertBefore(p.el, board.nextSibling); });
+  $("done").style.display = "none";
+  fit();
+}
+function begin(h) {
+  show("game"); $("load").style.display = "block";
+  tryLoad(h.urls, function (img, it) {
+    if (!img) { show("pick"); $("msg").textContent = "Kunde inte läsa in bilden. Välj en annan."; return; }
+    cfg(sizePx()); srcC = makeSrc(img);
+    var s = it[0], c = 0;
+    if (it[1]) { try { s = srcC.toDataURL("image/jpeg", 0.82); c = 1; } catch (e) { s = it[0]; } }
+    sset("rps_img", JSON.stringify({ s: s, c: c }));
+    build(null); sdel("rps_state"); save();
+    $("load").style.display = "none";
+  });
+}
+$("bCont").onclick = function () {
+  var st = null, im = null;
+  try { st = JSON.parse(sget("rps_state")); im = JSON.parse(sget("rps_img")); } catch (e) {}
+  if (!st || !im || st.v !== 5) { sdel("rps_state"); show("home"); return; }
+  show("game"); $("load").style.display = "block";
+  tryLoad([[im.s, im.c]], function (img) {
+    if (!img) { sdel("rps_state"); show("home"); return; }
+    cfg(st.S, st.g); srcC = makeSrc(img); build(st); $("load").style.display = "none";
+  });
+};
+function save() {
+  if (complete || !P.length) return;
+  sset("rps_state", JSON.stringify({
+    v: 5, S: SZ, g: { c: COLS, r: ROWS, cw: CW, ch: CH }, m: moves, t: Date.now() - t0 + base, vs: vs, hs: hs, ov: ov, oh: oh,
+    p: P.map(function (p) { return [Math.round(p.x), Math.round(p.y), p.g, p.tray ? 1 : 0]; }),
+    o: [].map.call(tray.children, function (e) { return e.p.i; })
+  }));
+}
+$("bGameBack").onclick = function () { save(); show("home"); };
+$("bGameSet").onclick = function () { base += Date.now() - t0; t0 = Date.now(); save(); show("set"); };
+/* difficulty changed from the puzzle screen: snap distance and outlines follow at once, shapes stay */
+function liveDiff() {
+  var d = opt("rps_diff", 1);
+  t0 = Date.now();
+  if (d !== DIFF) { DIFF = d; TOL = Math.min(CW, CH) * TOLK[DIFF]; P.forEach(function (p) { mk(p, p.el); }); }
+}
+$("bMenu").onclick = function () { show("home"); };
+window.addEventListener("pagehide", function () { if (cur === "game") save(); });
+document.addEventListener("visibilitychange", function () { if (document.hidden && cur === "game") save(); });
+
+/* ---------- dropping, snapping, joining ---------- */
+function nbrs(m) {
+  var a = [];
+  if (m.c > 0) a.push(P[m.i - 1]);
+  if (m.c < COLS - 1) a.push(P[m.i + 1]);
+  if (m.r > 0) a.push(P[m.i - COLS]);
+  if (m.r < ROWS - 1) a.push(P[m.i + COLS]);
+  return a;
+}
+function clampG(ms) {
+  var x0 = -view.x / view.s, x1 = (stage.clientWidth - view.x) / view.s, y0 = -view.y / view.s, y1 = (stage.clientHeight - view.y) / view.s;
+  var a = 1e9, b = -1e9, c = 1e9, d = -1e9, dx = 0, dy = 0;
+  ms.forEach(function (m) { a = Math.min(a, m.x); b = Math.max(b, m.x + CW); c = Math.min(c, m.y); d = Math.max(d, m.y + CH); });
+  if (b - a < x1 - x0) dx = a < x0 ? x0 - a : (b > x1 ? x1 - b : 0);
+  if (d - c < y1 - y0) dy = c < y0 ? y0 - c : (d > y1 ? y1 - d : 0);
+  if (dx || dy) ms.forEach(function (m) { m.x += dx; m.y += dy; });
+}
+function drop(p, x, y, moved) {
+  var ms = mem(p), ok = false, i, j, m, n, dx, dy, ns, tol, ng;
+  if (ms.length === 1 && x > stage.getBoundingClientRect().right) { p.tray = true; place(p); tray.appendChild(p.el); save(); return; }
+  clampG(ms);
+  for (i = 0; i < ms.length && !ok; i++) {
+    m = ms[i]; dx = m.c * CW - m.x; dy = m.r * CH - m.y;
+    if (Math.abs(dx) < TOL && Math.abs(dy) < TOL) { ms.forEach(function (q) { q.x += dx; q.y += dy; }); ok = true; }
+  }
+  for (i = 0; i < ms.length; i++) {
+    m = ms[i]; ns = nbrs(m);
+    for (j = 0; j < ns.length; j++) {
+      n = ns[j];
+      if (n.g === p.g || n.tray) continue;
+      dx = n.x - (n.c - m.c) * CW - m.x; dy = n.y - (n.r - m.r) * CH - m.y; tol = ok ? 2 : TOL;
+      if (Math.abs(dx) < tol && Math.abs(dy) < tol) {
+        if (!ok) { ms.forEach(function (q) { q.x += dx; q.y += dy; }); ok = true; }
+        ng = n.g; P.forEach(function (q) { if (q.g === ng) q.g = p.g; });
+      }
+    }
+  }
+  ms.forEach(setPos);
+  if (ms.some(isHome)) ms.forEach(function (q) { world.insertBefore(q.el, board.nextSibling); });
+  if (moved) moves++;
+  if (P.every(function (q) { return q.g === P[0].g; }) && isHome(P[0])) finish(); else save();
+}
+function finish() {
+  var s = Math.round((Date.now() - t0 + base) / 1000), mm = Math.floor(s / 60), ss = s % 60;
+  complete = true; sdel("rps_state"); sdel("rps_img");
+  world.style.transition = "transform .8s"; fit(110); setTimeout(function () { world.style.transition = ""; }, 900);
+  srcC.style.cssText = "position:absolute;left:0;top:0;width:" + GW + "px;height:" + GH + "px;opacity:0;transition:opacity 3.5s linear;pointer-events:none";
+  world.appendChild(srcC); void srcC.offsetWidth; srcC.style.opacity = 1;
+  $("dtxt").textContent = "Klart!  Tid " + mm + ":" + (ss < 10 ? "0" : "") + ss + "  ·  Drag " + moves;
+  setTimeout(function () { $("done").style.display = "block"; }, 3800);
+}
+
+/* ---------- input: drag pieces (the board is fixed to the screen) ---------- */
+var ptr = null, lastT = 0, md = false;
+function tp(e) { var a = [], t = e.touches, i; for (i = 0; i < t.length; i++) a.push({ x: t[i].clientX, y: t[i].clientY }); return a; }
+function lift(p) { mem(p).forEach(function (m) { world.appendChild(m.el); }); }
+function pull(p, x, y) {
+  var r = p.el.getBoundingClientRect(), fx = (x - r.left) / r.width, fy = (y - r.top) / r.height, sr = stage.getBoundingClientRect();
+  p.tray = false; place(p); world.appendChild(p.el);
+  p.x = (x - sr.left - view.x) / view.s - fx * PW + M; p.y = (y - sr.top - (stage.clientTop || 0) - view.y) / view.s - fy * PH + M; setPos(p);
+}
+function down(pt, target) {
+  if (complete || ptr) return;
+  var el = target.closest ? target.closest(".p,.tp") : null, p = el && el.p;
+  if (!p || (!p.tray && mem(p).some(isHome))) return;
+  ptr = { p: p, sx: pt[0].x, sy: pt[0].y, lx: pt[0].x, ly: pt[0].y, go: !p.tray, mv: 0 };
+  if (!p.tray) lift(p);
+}
+function move(pt, e) {
+  if (!ptr || !pt.length) return;
+  var x = pt[0].x, y = pt[0].y, p = ptr.p, dx, dy;
+  if (!ptr.go) {
+    dx = x - ptr.sx; dy = y - ptr.sy;
+    if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy)) { pull(p, x, y); ptr.go = true; ptr.lx = x; ptr.ly = y; lift(p); } else return;
+  }
+  e.preventDefault();
+  dx = (x - ptr.lx) / view.s; dy = (y - ptr.ly) / view.s;
+  ptr.mv += Math.abs(x - ptr.lx) + Math.abs(y - ptr.ly);
+  mem(p).forEach(function (m) { m.x += dx; m.y += dy; setPos(m); });
+  ptr.lx = x; ptr.ly = y;
+}
+function up(x, y) { if (ptr) { if (ptr.go) drop(ptr.p, x, y, ptr.mv > 4); ptr = null; } }
+stage.addEventListener("touchstart", function (e) {
+  if (e.target.closest && e.target.closest("#done")) return;
+  lastT = Date.now(); e.preventDefault(); down(tp(e), e.target);
+}, { passive: false });
+tray.addEventListener("touchstart", function (e) { lastT = Date.now(); down(tp(e), e.target); });
+document.addEventListener("touchmove", function (e) { if (ptr) move(tp(e), e); }, { passive: false });
+function tend(e) { var t = e.changedTouches[0]; lastT = Date.now(); up(t.clientX, t.clientY); }
+document.addEventListener("touchend", tend);
+document.addEventListener("touchcancel", tend);
+function mdown(e) {
+  if (Date.now() - lastT < 800 || (e.target.closest && e.target.closest("#done"))) return;
+  md = true; down([{ x: e.clientX, y: e.clientY }], e.target);
+}
+stage.addEventListener("mousedown", mdown);
+tray.addEventListener("mousedown", mdown);
+document.addEventListener("mousemove", function (e) { if (md && ptr) move([{ x: e.clientX, y: e.clientY }], e); });
+document.addEventListener("mouseup", function (e) { if (md) { md = false; up(e.clientX, e.clientY); } });
+
+/* ---------- list size arrows (left = bigger, right = smaller, 2 % per click) ---------- */
+function trayStep(d) {
+  var k = opt("rps_tk", 0) + d, t = Math.round(ts0(SZ) * (1 + 0.02 * k));
+  if (t > 150 || t < 30) return;
+  sset("rps_tk", k); setTS(); P.forEach(function (p) { if (p.tray) place(p); }); layout(); fit(complete ? 110 : 0);
+}
+$("tBig").onclick = function () { trayStep(1); };
+$("tSm").onclick = function () { trayStep(-1); };
+window.addEventListener("resize", function () { if (cur === "game" && P.length) { fit(complete ? 110 : 0); } });
+
+show("home");
+checkKey(function (ok, why) {
+  keyMsg(ok, why);
+  if (ok) $("smsg").textContent = "";
+  else if (cur === "home") show("set");
+});
+})();
+</script>
+</body>
+</html>

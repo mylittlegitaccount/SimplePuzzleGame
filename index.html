@@ -519,13 +519,13 @@ function stale(e) {           /* a finger we think is down is gone: finish its g
 }
 stage.addEventListener("touchstart", function (e) {
   if (e.target.closest && e.target.closest("#done")) return;
-  var i, t; lastT = Date.now(); stale(e);
+  var i, t; lastT = Date.now(); if (!(e.target.closest && e.target.closest("button"))) e.preventDefault(); stale(e);
   for (i = 0; i < e.changedTouches.length; i++) { t = e.changedTouches[i]; down(t.clientX, t.clientY, t.target, t.identifier); }
-}, { passive: true });
+}, { passive: false });
 tray.addEventListener("touchstart", function (e) {
-  var i, t; lastT = Date.now(); stale(e); stopFling();
+  var i, t; lastT = Date.now(); if (!(e.target.closest && e.target.closest("button"))) e.preventDefault(); stale(e); stopFling();
   for (i = 0; i < e.changedTouches.length; i++) { t = e.changedTouches[i]; listDown(t.clientX, t.clientY, t.target, t.identifier); }
-}, { passive: true });
+}, { passive: false });
 document.addEventListener("touchmove", function (e) {
   var t; 
   if (ptr && ptr.id >= 0 && (t = byId(e.touches, ptr.id))) dragMove(t.clientX, t.clientY);

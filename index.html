@@ -10,7 +10,7 @@
 <style>
 body{position:fixed;left:0;top:0;width:100%}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-html,body{margin:0;height:100%;overflow:hidden;-webkit-overflow-scrolling:auto;background:#17232c;color:#f4efe4;font:600 22px -apple-system,"Helvetica Neue",Arial,sans-serif}
+html,body{touch-action:manipulation;margin:0;height:100%;overflow:hidden;-webkit-overflow-scrolling:auto;background:#17232c;color:#f4efe4;font:600 22px -apple-system,"Helvetica Neue",Arial,sans-serif}
 input{-webkit-user-select:text;user-select:text;font:22px -apple-system,Arial,sans-serif;width:520px;max-width:90%;padding:14px;border-radius:8px;border:2px solid #5d7886;margin:10px 0 22px;background:#fff;color:#111}
 .scr{position:absolute;left:0;top:0;right:0;bottom:0;display:none}
 .mid{position:absolute;left:0;right:0;top:0;bottom:0;display:flex;align-items:center;justify-content:center}
@@ -57,6 +57,10 @@ input[type=checkbox]{width:30px;height:30px;margin:0 12px 0 0;padding:0}
 .seg button{min-height:56px;padding:0 20px;margin:0 6px;border-radius:10px;border:2px solid #5d7886;background:transparent;color:#cfd9de;font:600 20px -apple-system,Arial,sans-serif}
 .seg button.on{background:#f2c14e;color:#1b2630;border-color:#f2c14e}
 #ddesc{margin:10px 30px 0;min-height:44px;text-align:center;font-weight:400;color:#cfd9de;font-size:19px}
+#cv{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:50;display:none}
+#tInfo{position:fixed;left:110px;top:16px;z-index:51;display:none;font:14px Menlo,Courier,monospace;color:#f4efe4;background:rgba(0,0,0,.5);padding:4px 8px;border-radius:8px;pointer-events:none}
+#tClear{position:fixed;left:8px;top:8px;z-index:51;display:none;min-height:40px;padding:0 14px;margin:0;font-size:18px}
+body.t #cv,body.t #tInfo,body.t #tClear{display:block}
 </style>
 </head>
 <body>
@@ -65,7 +69,7 @@ input[type=checkbox]{width:30px;height:30px;margin:0 12px 0 0;padding:0}
 <button class="rnd br" data-go="set">&#9881;&#xFE0E;</button></div>
 
 <div id="pick" class="scr">
-<div class="mid col"><div id="cards"></div><button class="btn" id="bMore">Nya förslag</button><p id="msg"></p></div>
+<div class="mid col"><div id="cards"></div><button class="btn" id="bMore">Nya förslag</button><p id="msg"></p><label class="chk" style="margin-top:0"><input type="checkbox" id="tst">Test</label></div>
 <button class="rnd bl" data-go="home">&larr;</button><button class="rnd br" data-go="set">&#9881;&#xFE0E;</button>
 <p class="credit">Bilder från Pixabay och Wikipedia</p></div>
 
@@ -84,6 +88,7 @@ input[type=checkbox]{width:30px;height:30px;margin:0 12px 0 0;padding:0}
 <button class="rnd" id="bGameSet">&#9881;&#xFE0E;</button>
 <div id="load">Läser in bilden…</div></div>
 
+<canvas id="cv"></canvas><div id="tInfo"></div><button class="btn" id="tClear">Rensa</button>
 <script>
 (function () {
 'use strict';
@@ -121,6 +126,7 @@ function show(n) {
   if (n === "set") prev = cur;
   cur = n;
   if (n === "home") $("bCont").style.display = sget("rps_state") ? "" : "none";
+  var t = n === "game" && $("tst").checked; document.body.className = t ? "t" : ""; if (t) { tsize(); tclear(); }
 }
 var gos = document.querySelectorAll("[data-go]"), gi;
 for (gi = 0; gi < gos.length; gi++) gos[gi].onclick = function () { show(this.getAttribute("data-go")); };
@@ -242,13 +248,13 @@ function loadPicks() {
 var stage = $("stage"), world = $("world"), board = $("board"), tray = $("tlist");
 var P = [], vs, hs, ov, oh, srcC, moves = 0, base = 0, t0 = 0, complete = false, view = { x: 0, y: 0, s: 1 };
 
-function apply() { world.style.transform = "translate3d(" + view.x + "px," + view.y + "px,0) scale(" + view.s + ")"; }
+function apply() { world.style.transform = "translate(" + view.x + "px," + view.y + "px) scale(" + view.s + ")"; }
 function layout() { var lw = lwFor(TS); $("tray").style.width = lw + "px"; stage.style.right = lw + "px"; }
 function fit(h) {
   var w = stage.clientWidth, hh = stage.clientHeight - (h || 0), s = Math.min(w / GW, hh / GH);
   view.s = s; view.x = (w - GW * s) / 2; view.y = (hh - GH * s) / 2; apply();
 }
-function setPos(p) { p.el.style.transform = "translate3d(" + (p.x - M) + "px," + (p.y - M) + "px,0)"; }
+function setPos(p) { p.el.style.transform = "translate(" + (p.x - M) + "px," + (p.y - M) + "px)"; }
 function isEdge(p) { return p.c === 0 || p.r === 0 || p.c === COLS - 1 || p.r === ROWS - 1; }
 function isHome(p) { return !p.tray && Math.abs(p.x - p.c * CW) < 1.5 && Math.abs(p.y - p.r * CH) < 1.5; }
 function place(p) {
@@ -513,18 +519,18 @@ function stale(e) {           /* a finger we think is down is gone: finish its g
 }
 stage.addEventListener("touchstart", function (e) {
   if (e.target.closest && e.target.closest("#done")) return;
-  var i, t; lastT = Date.now(); e.preventDefault(); stale(e);
+  var i, t; lastT = Date.now(); stale(e);
   for (i = 0; i < e.changedTouches.length; i++) { t = e.changedTouches[i]; down(t.clientX, t.clientY, t.target, t.identifier); }
-}, { passive: false });
+}, { passive: true });
 tray.addEventListener("touchstart", function (e) {
-  var i, t; lastT = Date.now(); e.preventDefault(); stale(e); stopFling();
+  var i, t; lastT = Date.now(); stale(e); stopFling();
   for (i = 0; i < e.changedTouches.length; i++) { t = e.changedTouches[i]; listDown(t.clientX, t.clientY, t.target, t.identifier); }
-}, { passive: false });
+}, { passive: true });
 document.addEventListener("touchmove", function (e) {
-  var t; e.preventDefault();
+  var t; 
   if (ptr && ptr.id >= 0 && (t = byId(e.touches, ptr.id))) dragMove(t.clientX, t.clientY);
   if (tg && tg.id >= 0 && (t = byId(e.touches, tg.id))) listMove(t.clientX, t.clientY);
-}, { passive: false });
+}, { passive: true });
 function tend(e) {
   var i, t; lastT = Date.now();
   for (i = 0; i < e.changedTouches.length; i++) {
@@ -554,6 +560,32 @@ document.addEventListener("mouseup", function (e) {
   if (tg && tg.id === -1) endList();
 });
 tray.addEventListener("wheel", function (e) { e.preventDefault(); tray.scrollTop += e.deltaY; }, { passive: false });
+
+/* ---------- raw touch test (Test checkbox on the picture screen) ----------
+   A transparent canvas over the puzzle. Every touch point the screen reports is a dot, points of one finger are joined by a line. Touches pass through to the puzzle. */
+var cv = $("cv"), cx = cv.getContext("2d"), tl = {}, tn = 0, nx = 0, ny = 0, ux = {}, uy = {}, ev = [], TP = { passive: true, capture: true };
+function tOn() { return document.body.className === "t"; }
+function tsize() { var d = window.devicePixelRatio || 1; cv.width = window.innerWidth * d; cv.height = window.innerHeight * d; cx.setTransform(d, 0, 0, d, 0, 0); }
+function tclear() { cx.clearRect(0, 0, window.innerWidth, window.innerHeight); tl = {}; tn = nx = ny = 0; ux = {}; uy = {}; ev = []; $("tInfo").textContent = "Testläge på"; }
+function tp(id, x, y, start) {
+  var p = tl[id], n = Date.now();
+  if (p && !start) { cx.strokeStyle = "rgba(120,200,255,.85)"; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(p[0], p[1]); cx.lineTo(x, y); cx.stroke(); }
+  cx.fillStyle = "#ff3da8"; cx.beginPath(); cx.arc(x, y, start ? 5 : 2.5, 0, 6.283); cx.fill();
+  tl[id] = [x, y]; tn++; if (!ux[x]) { ux[x] = 1; nx++; } if (!uy[y]) { uy[y] = 1; ny++; }
+  ev.push(n); while (ev[0] < n - 1000) ev.shift();
+  $("tInfo").textContent = "x " + x.toFixed(1) + " y " + y.toFixed(1) + " n " + tn + " uniqueX " + nx + " uniqueY " + ny + " /s " + ev.length;
+}
+function tt(start) { return function (e) { if (!tOn()) return; for (var i = 0; i < e.changedTouches.length; i++) { var t = e.changedTouches[i]; tp(t.identifier, t.clientX, t.clientY, start); } }; }
+document.addEventListener("touchstart", tt(true), TP);
+document.addEventListener("touchmove", tt(false), TP);
+document.addEventListener("touchend", function (e) { for (var i = 0; i < e.changedTouches.length; i++) delete tl[e.changedTouches[i].identifier]; }, TP);
+document.addEventListener("touchcancel", function () { tl = {}; }, TP);
+document.addEventListener("mousedown", function (e) { if (tOn() && Date.now() - lastT > 800) tp("m", e.clientX, e.clientY, true); }, true);
+document.addEventListener("mousemove", function (e) { if (tOn() && e.buttons && Date.now() - lastT > 800) tp("m", e.clientX, e.clientY, false); }, true);
+$("tClear").onclick = tclear;
+window.addEventListener("resize", function () { if (tOn()) { tsize(); tclear(); } });
+/* pinch-zoom is blocked here instead of cancelling every touch */
+document.addEventListener("gesturestart", function (e) { e.preventDefault(); });
 
 /* ---------- list size arrows (left = bigger, right = smaller, 2 % per click) ---------- */
 function trayStep(d) {

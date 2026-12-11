@@ -26,5 +26,11 @@ Jigsaw puzzle game for the iPad mini 2 (iOS 12.5), as a web app. One file, no bu
 ## Playing
 Drag a piece sideways out of the list on the right. The board fills the screen next to the list and is fixed (no panning or zooming); thin black lines mark its top and bottom. The two arrows above the list make the pieces in the list bigger (left) or smaller (right), 2% per tap, and the list gets wider or slimmer to fit them. The board adjusts to the room that is left. A piece placed in the right spot snaps and locks. Matching pieces join. The back arrow under the list saves the puzzle (Fortsätt). The list has no scroll bar; swipe it (it has momentum, and it scrolls even while another finger touches the board).
 
+## Test checkbox (touch debugging)
+On the picture-choice screen there is a **Test** checkbox. If it is ticked when you start a puzzle, a transparent canvas covers the puzzle and draws every touch point the screen reports (magenta dots, blue lines between points of one finger). A readout at the top shows the latest x/y, the number of points, how many different x and y values were seen (a coarse grid gives low numbers) and points per second. **Rensa** clears the drawing. Touches still reach the puzzle underneath.
+
+## Touch handling
+The game no longer cancels touches (all touch listeners are passive), pieces are moved with plain 2D transforms instead of `translate3d` (which gave every piece canvas its own GPU layer), and pinch-zoom is blocked with a gesture handler. The page is fixed in place, so it cannot pan.
+
 ## Customise
 Top of the script in `index.html`: `TOLK` (snap distance per difficulty), `jit()` (shape variation), and the `TH` list (themes, weights, search words, Wikipedia article names).

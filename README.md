@@ -1,5 +1,3 @@
-A simple free, adfree, light-weight puzzle game for the elderly
-
 # Simple Puzzle Game
 
 Jigsaw puzzle game for the iPad mini 2 (iOS 12.5), as a web app. One file, no build step, no dependencies.
@@ -26,7 +24,7 @@ Jigsaw puzzle game for the iPad mini 2 (iOS 12.5), as a web app. One file, no bu
 - **Visa inställningsknapp i pusselvyn:** a checkbox. When ticked, a settings button appears in the bottom left corner of the puzzle screen, so you can change settings mid-puzzle (the timer pauses while settings are open).
 
 ## Playing
-Drag a piece sideways out of the list on the right. The board fills the screen next to the list and is fixed (no panning or zooming); thin black lines mark its top and bottom. The two arrows above the list make the pieces in the list bigger (left) or smaller (right), 2% per tap, and the list gets wider or slimmer to fit them. The board adjusts to the room that is left. A piece placed in the right spot snaps and locks. Matching pieces join. The back arrow under the list saves the puzzle (Fortsätt). The list has no scroll bar; just swipe it.
+Drag a piece sideways out of the list on the right. The board fills the screen next to the list and is fixed (no panning or zooming); thin black lines mark its top and bottom. The two arrows above the list make the pieces in the list bigger (left) or smaller (right), 2% per tap, and the list gets wider or slimmer to fit them. The board adjusts to the room that is left. A piece placed in the right spot snaps and locks. Matching pieces join. The back arrow under the list saves the puzzle (Fortsätt). The list has no scroll bar; swipe it (it has momentum, and it scrolls even while another finger touches the board).
 
 ## Customise
 Top of the script in `index.html`: `TOLK` (snap distance per difficulty), `jit()` (shape variation), and the `TH` list (themes, weights, search words, Wikipedia article names).

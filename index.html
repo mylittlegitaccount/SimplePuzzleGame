@@ -34,7 +34,7 @@ h1{position:absolute;top:44px;left:0;right:0;margin:0;text-align:center;font:700
 #tbar{position:absolute;left:0;right:0;top:0;height:48px;z-index:2;background:#10191f;padding:4px 4px 0;border-bottom:1px solid #2c4160;text-align:center}
 #trow{display:flex;justify-content:center;flex-wrap:nowrap}
 #tbar button{flex:none;width:34px;height:36px;margin:0 2px;border-radius:8px;border:2px solid #f2c14e;background:transparent;color:#f2c14e;font-size:15px;padding:0}
-#tlist{position:absolute;left:0;right:0;top:48px;bottom:72px;overflow-y:scroll;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+#tlist{position:absolute;left:0;right:0;top:48px;bottom:72px;overflow-y:hidden}
 #tlist::-webkit-scrollbar{display:none;width:0;height:0}
 .col2{display:flex;flex-direction:column;align-items:center;width:100%}
 #szv{min-width:290px;text-align:center;font-size:24px}
@@ -404,9 +404,17 @@ function clampG(ms) {
   if (d - c < y1 - y0) dy = c < y0 ? y0 - c : (d > y1 ? y1 - d : 0);
   if (dx || dy) ms.forEach(function (m) { m.x += dx; m.y += dy; });
 }
+function dropTel(p) { if (p.tel) { if (p.tel.parentNode) p.tel.parentNode.removeChild(p.tel); p.tel = null; } }
+function toTray(p) {
+  var w = p.el;
+  if (p.tel) { if (w.parentNode) w.parentNode.removeChild(w); p.el = p.tel; p.tel = null; p.el.style.visibility = ""; }
+  else tray.appendChild(w);
+  p.el.style.zIndex = ""; p.tray = true; place(p);
+}
 function drop(p, x, y, moved) {
   var ms = mem(p), ok = false, i, j, m, n, dx, dy, ns, tol, ng;
-  if (ms.length === 1 && x > stage.getBoundingClientRect().right) { p.tray = true; place(p); tray.appendChild(p.el); save(); return; }
+  if (ms.length === 1 && x > stage.getBoundingClientRect().right) { toTray(p); save(); return; }
+  dropTel(p);
   clampG(ms);
   for (i = 0; i < ms.length && !ok; i++) {
     m = ms[i]; dx = m.c * CW - m.x; dy = m.r * CH - m.y;
@@ -425,7 +433,7 @@ function drop(p, x, y, moved) {
     }
   }
   ms.forEach(setPos);
-  if (ms.some(isHome)) ms.forEach(function (q) { world.insertBefore(q.el, board.nextSibling); });
+  if (ms.some(isHome)) ms.forEach(function (q) { q.el.style.zIndex = ""; world.insertBefore(q.el, board.nextSibling); });
   if (moved) moves++;
   if (P.every(function (q) { return q.g === P[0].g; }) && isHome(P[0])) finish(); else save();
 }
@@ -439,64 +447,113 @@ function finish() {
   setTimeout(function () { $("done").style.display = "block"; }, 3800);
 }
 
-/* ---------- input: drag pieces (the board is fixed to the screen) ---------- */
-var ptr = null, lastT = 0, md = false;
-function tp(e) { var a = [], t = e.touches, i; for (i = 0; i < t.length; i++) a.push({ x: t[i].clientX, y: t[i].clientY }); return a; }
-function lift(p) { mem(p).forEach(function (m) { world.appendChild(m.el); }); }
+/* ---------- input ----------
+   Fingers are tracked by id, so one finger can scroll the list while another drags a piece.
+   The list is scrolled in code (with a little momentum) and the page itself never scrolls.
+   State is always cleared before a gesture is finished, and stale state is cleaned up at the next touch. */
+var ptr = null, tg = null, lastT = 0, md = false, zTop = 1, raf = 0;
+function byId(list, id) { var i; for (i = 0; i < list.length; i++) if (list[i].identifier === id) return list[i]; return null; }
+function lift(p) { zTop++; mem(p).forEach(function (m) { m.el.style.zIndex = zTop; }); }
 function pull(p, x, y) {
   var r = p.el.getBoundingClientRect(), fx = (x - r.left) / r.width, fy = (y - r.top) / r.height, sr = stage.getBoundingClientRect();
-  p.tray = false; place(p); world.appendChild(p.el);
+  p.tel = p.el; p.tel.style.visibility = "hidden";          /* the touched element stays where it is until the finger lifts */
+  p.tray = false; p.el = mk(p); p.el.p = p; place(p); world.appendChild(p.el);
   p.x = (x - sr.left - view.x) / view.s - fx * PW + M; p.y = (y - sr.top - (stage.clientTop || 0) - view.y) / view.s - fy * PH + M; setPos(p);
 }
-function down(pt, target) {
+function down(x, y, target, id) {
   if (complete || ptr) return;
-  var el = target.closest ? target.closest(".p,.tp") : null, p = el && el.p;
-  if (!p || (!p.tray && mem(p).some(isHome))) return;
-  ptr = { p: p, sx: pt[0].x, sy: pt[0].y, lx: pt[0].x, ly: pt[0].y, go: !p.tray, mv: 0 };
-  if (!p.tray) lift(p);
+  var el = target.closest ? target.closest(".p") : null, p = el && el.p;
+  if (!p || mem(p).some(isHome)) return;
+  ptr = { p: p, id: id, lx: x, ly: y, mv: 0 }; lift(p);
 }
-function move(pt, e) {
-  if (!ptr || !pt.length) return;
-  var x = pt[0].x, y = pt[0].y, p = ptr.p, dx, dy;
-  if (!ptr.go) {
-    dx = x - ptr.sx; dy = y - ptr.sy;
-    if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy)) { pull(p, x, y); ptr.go = true; ptr.lx = x; ptr.ly = y; lift(p); } else return;
-  }
-  e.preventDefault();
-  dx = (x - ptr.lx) / view.s; dy = (y - ptr.ly) / view.s;
+function listDown(x, y, target, id) {
+  if (complete || tg) return;
+  var el = target.closest ? target.closest(".tp") : null;
+  tg = { id: id, p: el && el.p, sx: x, sy: y, ly: y, lt: Date.now(), top0: tray.scrollTop, v: 0, mode: null };
+}
+function dragMove(x, y) {
+  var dx = (x - ptr.lx) / view.s, dy = (y - ptr.ly) / view.s;
   ptr.mv += Math.abs(x - ptr.lx) + Math.abs(y - ptr.ly);
-  mem(p).forEach(function (m) { m.x += dx; m.y += dy; setPos(m); });
+  mem(ptr.p).forEach(function (m) { m.x += dx; m.y += dy; setPos(m); });
   ptr.lx = x; ptr.ly = y;
 }
-function up(x, y) { if (ptr) { if (ptr.go) drop(ptr.p, x, y, ptr.mv > 4); ptr = null; } }
+function listMove(x, y) {
+  var dx = x - tg.sx, dy = y - tg.sy, now = Date.now(), dt, p, id;
+  if (!tg.mode) {
+    if (tg.p && !ptr && Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy)) {
+      p = tg.p; id = tg.id; tg = null; pull(p, x, y); ptr = { p: p, id: id, lx: x, ly: y, mv: 0 }; lift(p); return;
+    }
+    if (Math.abs(dy) > 6) tg.mode = "scroll"; else return;
+  }
+  tray.scrollTop = tg.top0 - dy;
+  dt = now - tg.lt; if (dt > 0) tg.v = 0.7 * tg.v + 0.3 * ((tg.ly - y) / dt);
+  tg.ly = y; tg.lt = now;
+}
+function endPtr(x, y) {
+  var q = ptr; ptr = null;
+  if (q) { try { drop(q.p, x, y, q.mv > 4); } catch (err) { dropTel(q.p); save(); } }
+}
+function stopFling() { if (raf) { cancelAnimationFrame(raf); raf = 0; } }
+function fling(v) {
+  var last = Date.now();
+  if (Math.abs(v) < 0.05) return;
+  v = Math.max(-2.5, Math.min(2.5, v));
+  function step() {
+    var now = Date.now(), dt = Math.min(now - last, 50), before = tray.scrollTop;
+    last = now; tray.scrollTop = before + v * dt; v *= Math.pow(0.94, dt / 16);
+    if (Math.abs(v) < 0.02 || tray.scrollTop === before) { raf = 0; return; }
+    raf = requestAnimationFrame(step);
+  }
+  raf = requestAnimationFrame(step);
+}
+function endList() { var q = tg; tg = null; if (q && q.mode === "scroll") fling(q.v); }
+function stale(e) {           /* a finger we think is down is gone: finish its gesture so input never stays blocked */
+  if (ptr && ptr.id >= 0 && !byId(e.touches, ptr.id)) endPtr(ptr.lx, ptr.ly);
+  if (tg && tg.id >= 0 && !byId(e.touches, tg.id)) tg = null;
+}
 stage.addEventListener("touchstart", function (e) {
   if (e.target.closest && e.target.closest("#done")) return;
-  lastT = Date.now(); e.preventDefault(); down(tp(e), e.target);
+  var i, t; lastT = Date.now(); e.preventDefault(); stale(e);
+  for (i = 0; i < e.changedTouches.length; i++) { t = e.changedTouches[i]; down(t.clientX, t.clientY, t.target, t.identifier); }
 }, { passive: false });
 tray.addEventListener("touchstart", function (e) {
-  lastT = Date.now();
-  /* never rest exactly at the top or bottom of the list, so iOS does not pass the swipe on to the page */
-  if (tray.scrollTop <= 0) tray.scrollTop = 1;
-  else if (tray.scrollTop + tray.clientHeight >= tray.scrollHeight) tray.scrollTop = tray.scrollHeight - tray.clientHeight - 1;
-  down(tp(e), e.target);
-});
-document.addEventListener("touchmove", function (e) {
-  if (ptr) move(tp(e), e);
-  /* stop iOS from dragging the whole page (rubber band): only the piece list may scroll, and only if it has something to scroll */
-  var inList = e.target.closest && e.target.closest("#tlist");
-  if (!inList || tray.scrollHeight <= tray.clientHeight + 1) e.preventDefault();
+  var i, t; lastT = Date.now(); e.preventDefault(); stale(e); stopFling();
+  for (i = 0; i < e.changedTouches.length; i++) { t = e.changedTouches[i]; listDown(t.clientX, t.clientY, t.target, t.identifier); }
 }, { passive: false });
-function tend(e) { var t = e.changedTouches[0]; lastT = Date.now(); up(t.clientX, t.clientY); }
+document.addEventListener("touchmove", function (e) {
+  var t; e.preventDefault();
+  if (ptr && ptr.id >= 0 && (t = byId(e.touches, ptr.id))) dragMove(t.clientX, t.clientY);
+  if (tg && tg.id >= 0 && (t = byId(e.touches, tg.id))) listMove(t.clientX, t.clientY);
+}, { passive: false });
+function tend(e) {
+  var i, t; lastT = Date.now();
+  for (i = 0; i < e.changedTouches.length; i++) {
+    t = e.changedTouches[i];
+    if (ptr && ptr.id === t.identifier) endPtr(t.clientX, t.clientY);
+    if (tg && tg.id === t.identifier) endList();
+  }
+  if (!e.touches.length) { if (ptr) endPtr(ptr.lx, ptr.ly); tg = null; }
+}
 document.addEventListener("touchend", tend);
 document.addEventListener("touchcancel", tend);
-function mdown(e) {
+window.addEventListener("blur", function () { if (ptr) endPtr(ptr.lx, ptr.ly); tg = null; md = false; });
+/* mouse (for testing on a computer) */
+stage.addEventListener("mousedown", function (e) {
   if (Date.now() - lastT < 800 || (e.target.closest && e.target.closest("#done"))) return;
-  md = true; down([{ x: e.clientX, y: e.clientY }], e.target);
-}
-stage.addEventListener("mousedown", mdown);
-tray.addEventListener("mousedown", mdown);
-document.addEventListener("mousemove", function (e) { if (md && ptr) move([{ x: e.clientX, y: e.clientY }], e); });
-document.addEventListener("mouseup", function (e) { if (md) { md = false; up(e.clientX, e.clientY); } });
+  md = true; down(e.clientX, e.clientY, e.target, -1);
+});
+tray.addEventListener("mousedown", function (e) { if (Date.now() - lastT < 800) return; md = true; listDown(e.clientX, e.clientY, e.target, -1); });
+document.addEventListener("mousemove", function (e) {
+  if (!md) return;
+  if (ptr && ptr.id === -1) dragMove(e.clientX, e.clientY);
+  if (tg && tg.id === -1) listMove(e.clientX, e.clientY);
+});
+document.addEventListener("mouseup", function (e) {
+  if (!md) return; md = false;
+  if (ptr && ptr.id === -1) endPtr(e.clientX, e.clientY);
+  if (tg && tg.id === -1) endList();
+});
+tray.addEventListener("wheel", function (e) { e.preventDefault(); tray.scrollTop += e.deltaY; }, { passive: false });
 
 /* ---------- list size arrows (left = bigger, right = smaller, 2 % per click) ---------- */
 function trayStep(d) {

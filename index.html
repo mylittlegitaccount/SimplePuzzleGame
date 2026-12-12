@@ -5,7 +5,7 @@
 <title>Simple Puzzle Game</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="build" content="20261212a">
+<meta name="build" content="20261212b">
 <meta name="apple-mobile-web-app-title" content="Simple Puzzle">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
@@ -472,7 +472,7 @@ function finish() {
    Fingers are tracked by id, so one finger can scroll the list while another drags a piece.
    The list is scrolled in code (with a little momentum) and the page itself never scrolls.
    State is always cleared before a gesture is finished, and stale state is cleaned up at the next touch. */
-var ptr = null, tg = null, lastT = 0, md = false, zTop = 1, raf = 0;
+var ptr = null, tg = null, lastT = 0, md = false, zTop = 1, raf = 0, cS = 0, cT = 0, why = "-";
 function byId(list, id) { var i; for (i = 0; i < list.length; i++) if (list[i].identifier === id) return list[i]; return null; }
 function lift(p) { zTop++; mem(p).forEach(function (m) { m.el.style.zIndex = zTop; }); }
 function pull(p, x, y) {
@@ -482,13 +482,15 @@ function pull(p, x, y) {
   p.x = (x - sr.left - view.x) / view.s - fx * PW + M; p.y = (y - sr.top - (stage.clientTop || 0) - view.y) / view.s - fy * PH + M; setPos(p);
 }
 function down(x, y, target, id) {
-  if (complete || ptr) return;
+  if (complete || ptr) { why = "busy"; return; }
   var el = target.closest ? target.closest(".p") : null, p = el && el.p;
-  if (!p || mem(p).some(isHome)) return;
-  ptr = { p: p, id: id, lx: x, ly: y, mv: 0 }; lift(p);
+  if (!p) { why = "nopiece"; return; }
+  if (mem(p).some(isHome)) { why = "home"; return; }
+  ptr = { p: p, id: id, lx: x, ly: y, mv: 0 }; lift(p); why = "ok";
 }
 function listDown(x, y, target, id) {
-  if (complete || tg) return;
+  if (complete || tg) { why = "busy"; return; }
+  why = "ok";
   var el = target.closest ? target.closest(".tp") : null;
   tg = { id: id, p: el && el.p, sx: x, sy: y, ly: y, lt: Date.now(), top0: tray.scrollTop, v: 0, mode: null };
 }
@@ -533,15 +535,18 @@ function stale(e) {           /* a finger we think is down is gone: finish its g
   if (ptr && ptr.id >= 0 && !byId(e.touches, ptr.id)) endPtr(ptr.lx, ptr.ly);
   if (tg && tg.id >= 0 && !byId(e.touches, tg.id)) tg = null;
 }
-stage.addEventListener("touchstart", function (e) {
-  if (e.target.closest && e.target.closest("#done")) return;
-  var i, t; lastT = Date.now(); if (!(e.target.closest && e.target.closest("button"))) e.preventDefault(); stale(e);
-  for (i = 0; i < e.changedTouches.length; i++) { t = e.changedTouches[i]; down(t.clientX, t.clientY, t.target, t.identifier); }
-}, { passive: false });
-tray.addEventListener("touchstart", function (e) {
-  var i, t; lastT = Date.now(); if (!(e.target.closest && e.target.closest("button"))) e.preventDefault(); stale(e); stopFling();
-  for (i = 0; i < e.changedTouches.length; i++) { t = e.changedTouches[i]; listDown(t.clientX, t.clientY, t.target, t.identifier); }
-}, { passive: false });
+/* one touchstart handler on the document (the same place the Test overlay listens, which keeps working) that sends each touch to the board or the list */
+document.addEventListener("touchstart", function (e) {
+  var el = e.target, i, t;
+  if (!el.closest || !(stage.contains(el) || tray.contains(el))) return;
+  if (el.closest("#done")) return;
+  lastT = Date.now(); if (!el.closest("button")) e.preventDefault(); stale(e);
+  for (i = 0; i < e.changedTouches.length; i++) {
+    t = e.changedTouches[i];
+    if (stage.contains(t.target)) { cS++; down(t.clientX, t.clientY, t.target, t.identifier); }
+    else if (tray.contains(t.target)) { cT++; stopFling(); listDown(t.clientX, t.clientY, t.target, t.identifier); }
+  }
+}, { passive: false, capture: true });
 document.addEventListener("touchmove", function (e) {
   var t; 
   if (ptr && ptr.id >= 0 && (t = byId(e.touches, ptr.id))) dragMove(t.clientX, t.clientY);
@@ -594,7 +599,7 @@ function tp(id, x, y, start) {
   cx.fillStyle = "#ff3da8"; cx.beginPath(); cx.arc(x, y, start ? 5 : 2.5, 0, 6.283); cx.fill();
   tl[id] = [x, y]; tn++; if (!ux[x]) { ux[x] = 1; nx++; } if (!uy[y]) { uy[y] = 1; ny++; }
   ev.push(n); while (ev[0] < n - 1000) ev.shift();
-  $("tInfo").textContent = "x " + x.toFixed(1) + " y " + y.toFixed(1) + " n " + tn + " uniqueX " + nx + " uniqueY " + ny + " /s " + ev.length + " | ptr " + (ptr ? ptr.id : "-") + " tg " + (tg ? tg.id : "-") + " md " + (md ? 1 : 0);
+  $("tInfo").textContent = "x " + x.toFixed(1) + " y " + y.toFixed(1) + " n " + tn + " uniqueX " + nx + " uniqueY " + ny + " /s " + ev.length + " | ptr " + (ptr ? ptr.id : "-") + " tg " + (tg ? tg.id : "-") + " md " + (md ? 1 : 0) + " | board " + cS + " list " + cT + " " + why;
 }
 function tt(start) { return function (e) { if (!tOn()) return; for (var i = 0; i < e.changedTouches.length; i++) { var t = e.changedTouches[i]; tp(t.identifier, t.clientX, t.clientY, start); } }; }
 document.addEventListener("touchstart", tt(true), TP);

@@ -39,8 +39,9 @@ h1{position:absolute;top:44px;left:0;right:0;margin:0;text-align:center;font:700
 .col2{display:flex;flex-direction:column;align-items:center;width:100%}
 #szv{min-width:290px;text-align:center;font-size:24px}
 .note{margin:6px 30px 0;text-align:center;font-weight:400;color:#9db0c9;font-size:17px}
-#bGameBack{width:51px;height:51px;font-size:26px;left:50%;margin-left:-26px;bottom:10px}
-#bGameSet{width:51px;height:51px;font-size:26px;left:12px;bottom:12px;display:none;z-index:3}
+#bGameBack,#bGameSet{width:44px;height:44px;font-size:22px;bottom:10px;left:50%}
+#bGameBack{margin-left:-47px}
+#bGameSet{margin-left:3px}
 input[type=checkbox]{width:30px;height:30px;margin:0 12px 0 0;padding:0}
 .chk{display:flex;align-items:center;margin-top:18px;font-size:20px}
 .note2{margin:8px 30px 0;text-align:center;font-weight:400;color:#9db0c9;font-size:16px}
@@ -69,7 +70,7 @@ body.t #cv,body.t #tInfo,body.t #tClear{display:block}
 <button class="rnd br" data-go="set">&#9881;&#xFE0E;</button></div>
 
 <div id="pick" class="scr">
-<div class="mid col"><div id="cards"></div><button class="btn" id="bMore">Nya förslag</button><p id="msg"></p><label class="chk" style="margin-top:0"><input type="checkbox" id="tst">Test</label></div>
+<div class="mid col"><div id="cards"></div><button class="btn" id="bMore">Nya förslag</button><p id="msg"></p></div>
 <button class="rnd bl" data-go="home">&larr;</button><button class="rnd br" data-go="set">&#9881;&#xFE0E;</button>
 <p class="credit">Bilder från Pixabay och Wikipedia</p></div>
 
@@ -78,14 +79,13 @@ body.t #cv,body.t #tInfo,body.t #tClear{display:block}
 <div class="row"><input id="key" autocomplete="off" autocapitalize="off" autocorrect="off"></div></div>
 <div class="lbl">Bitstorlek</div><div class="row"><button class="btn sm" id="bSm">&minus;</button><span id="szv"></span><button class="btn sm" id="bBg">+</button></div><p class="note">Gäller nästa nya pussel. Ett pågående pussel fortsätter som det är.</p>
 <div class="lbl">Svårighet</div><div class="seg" id="segD"></div><p id="ddesc"></p><p class="note2">Snäppavstånd och konturer ändras direkt i ett pågående pussel. Formerna ändras först i nästa nya pussel.</p>
-<label class="chk"><input type="checkbox" id="chkG">Visa inställningsknapp i pusselvyn</label><p id="smsg"></p></div>
+<label class="chk"><input type="checkbox" id="tst">Test (visa beröringspunkter)</label><p id="smsg"></p></div>
 <button class="rnd br" id="bSetBack">&larr;</button></div>
 
 <div id="game" class="scr">
 <div id="stage"><div id="world"><div id="board"></div></div>
 <div id="done"><p id="dtxt"></p><button class="btn" id="bMenu">Till huvudmenyn</button></div></div>
-<div id="tray"><div id="tbar"><div id="trow"><button id="tBig">&#9664;</button><button id="tSm">&#9654;</button></div></div><div id="tlist"></div><button class="rnd" id="bGameBack">&larr;</button></div>
-<button class="rnd" id="bGameSet">&#9881;&#xFE0E;</button>
+<div id="tray"><div id="tbar"><div id="trow"><button id="tBig">&#9664;</button><button id="tSm">&#9654;</button></div></div><div id="tlist"></div><button class="rnd" id="bGameBack">&larr;</button><button class="rnd" id="bGameSet">&#9881;&#xFE0E;</button></div>
 <div id="load">Läser in bilden…</div></div>
 
 <canvas id="cv"></canvas><div id="tInfo"></div><button class="btn" id="tClear">Rensa</button>
@@ -98,7 +98,7 @@ function psz() { return opt("rps_psz", 100); }
 function sizePx() { return Math.round(BASE * psz() / 100); }
 function ts0(S) { return Math.min(110, Math.round((S + 2 * Math.round(S * 0.32)) * 0.9)); }
 function tsFor(S) { return Math.max(30, Math.min(150, Math.round(ts0(S) * (1 + 0.02 * opt("rps_tk", 0))))); }
-function lwFor(ts) { return Math.max(84, ts + 18); }
+function lwFor(ts) { return Math.max(96, ts + 18); }
 function setTS() { TS = tsFor(SZ); }
 /* the grid fills the screen minus the list (and the 2 x 3 px black borders); pieces are as square as the fit allows */
 function geom(S) {
@@ -173,11 +173,9 @@ $("bSetBack").onclick = function () {
   if (prev === "pick" && !$("cards").children.length) loadPicks();
   if (prev === "game") liveDiff();
 };
-var cg = $("chkG");
-cg.checked = opt("rps_gset", 0) === 1;
-function gsetShow() { $("bGameSet").style.display = cg.checked ? "block" : "none"; }
-cg.onchange = function () { sset("rps_gset", cg.checked ? 1 : 0); gsetShow(); };
-gsetShow();
+var tc = $("tst");
+tc.checked = opt("rps_tst", 0) === 1;
+tc.onchange = function () { sset("rps_tst", tc.checked ? 1 : 0); };
 
 /* ---------- picking pictures ---------- */
 var TH = [

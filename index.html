@@ -5,7 +5,7 @@
 <title>Simple Puzzle Game</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="build" content="20261212f">
+<meta name="build" content="20261212h">
 <meta name="apple-mobile-web-app-title" content="Simple Puzzle">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
@@ -311,8 +311,8 @@ function mk(p, c) {
 }
 /* a finished piece is kept as a plain image: hundreds of live canvases each cost the iPad a GPU layer and memory.
    (If the browser refuses to export the canvas, the canvas itself is kept.) */
-function toImg(c, keep) {   /* keep: the canvas is still on screen; otherwise it is a temporary one and is released at once */
-  try { var im = new Image(); im.src = c.toDataURL(); im.draggable = false; if (!keep) { c.width = c.height = 0; } return im; } catch (e) { return c; }
+function toImg(c) {
+  try { var im = new Image(); im.src = c.toDataURL(); im.draggable = false; return im; } catch (e) { return c; }
 }
 function swapEl(p, n) {
   var e = p.el; if (n === e) return;
@@ -321,7 +321,6 @@ function swapEl(p, n) {
     n.p = p; n.className = e.className; n.style.cssText = e.style.cssText;
     if (e.parentNode) e.parentNode.replaceChild(n, e);
     p.el = n;
-    if (e.tagName === "CANVAS") { e.width = e.height = 0; }   /* give the iPad its canvas memory back */
   }
   if (n.tagName === "IMG" && !n.complete) n.onload = go; else go();
 }
@@ -456,7 +455,7 @@ function drop(p, x, y, moved) {
   }
   ms.forEach(setPos);
   if (ms.some(isHome)) ms.forEach(function (q) { q.el.style.zIndex = ""; world.insertBefore(q.el, board.nextSibling); });
-  ms.forEach(function (q) { if (q.el.tagName === "CANVAS") swapEl(q, toImg(q.el, true)); });
+  ms.forEach(function (q) { if (q.el.tagName === "CANVAS") swapEl(q, toImg(q.el)); });
   if (moved) moves++;
   if (P.every(function (q) { return q.g === P[0].g; }) && isHome(P[0])) finish(); else save();
 }

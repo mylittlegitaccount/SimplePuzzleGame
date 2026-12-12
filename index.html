@@ -613,12 +613,30 @@ $("tBig").onclick = function () { trayStep(1); };
 $("tSm").onclick = function () { trayStep(-1); };
 window.addEventListener("resize", function () { if (cur === "game" && P.length) { fit(complete ? 110 : 0); } });
 
+window.updOK = function () { return cur === "home"; };   /* only auto-update while on the main menu */
 show("home");
 checkKey(function (ok, why) {
   keyMsg(ok, why);
   if (ok) $("smsg").textContent = "";
   else if (cur === "home") show("set");
 });
+})();
+</script>
+<script>
+/* auto-update: if GitHub has a newer copy of this page, load it (checked at start and whenever the app is reopened) */
+(function () {
+  try {
+    var path = location.pathname;
+    var check = function () {
+      if (!window.fetch || (window.updOK && !window.updOK())) return;
+      fetch(path + "?t=" + Date.now(), { method: "HEAD", cache: "no-store" }).then(function (r) {
+        var lm = r.headers.get("last-modified"), n = lm ? Date.parse(lm) : 0, cur = Date.parse(document.lastModified), last = +(localStorage.getItem("upd") || 0);
+        if (n && cur && n - cur > 1000 && Date.now() - last > 20000) { localStorage.setItem("upd", Date.now()); location.replace(path + "?v=" + n); }
+      }).catch(function () {});
+    };
+    check();
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) check(); });
+  } catch (e) {}
 })();
 </script>
 </body>

@@ -9,6 +9,9 @@ Jigsaw puzzle game for the iPad mini 2 (iOS 12.5), as a web app. One file, no bu
 4. After a minute the game is at `https://YOURNAME.github.io/pussel/`. Open it in **Safari** on the iPad.
 5. Share button, **Add to Home Screen**. After an update, close the app fully and reopen it (or reload in Safari) to get the new version.
 
+## Updates on the home screen
+The game checks at start (and whenever the app is reopened, on the main menu) whether the page on GitHub is newer, and loads the new version by itself. Upload the new `index.html`, wait a minute for GitHub Pages, then open the app. Apps added to the home screen before this feature existed must be removed and added again once.
+
 ## Pictures
 - **Without a key:** pictures come from Wikipedia article lead images (animals, flowers, landscapes, paintings, cultural buildings). Nothing to set up.
 - **With a free Pixabay API key:** pictures come from Pixabay instead, with people-tagged pictures skipped. The key is checked every time the game starts. If it works, the key field is hidden. If it is missing or does not work, settings open at start with the field visible, and the game uses Wikipedia pictures.

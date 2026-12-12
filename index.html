@@ -5,7 +5,7 @@
 <title>Simple Puzzle Game</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="build" content="20261212h">
+<meta name="build" content="20261212i">
 <meta name="apple-mobile-web-app-title" content="Simple Puzzle">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
@@ -314,6 +314,13 @@ function mk(p, c) {
 function toImg(c) {
   try { var im = new Image(); im.src = c.toDataURL(); im.draggable = false; return im; } catch (e) { return c; }
 }
+var scratch = null;
+/* a list piece is drawn on ONE reusable canvas and kept as an image, so building hundreds of pieces never needs hundreds of canvases */
+function pieceImg(p) {
+  scratch = scratch || document.createElement("canvas");
+  var n = toImg(mk(p, scratch));
+  return n === scratch ? mk(p) : n;       /* the browser would not export it: use a canvas of its own */
+}
 function swapEl(p, n) {
   var e = p.el; if (n === e) return;
   function go() {                     /* swap only when the image is ready, so a piece never blinks out */
@@ -353,7 +360,7 @@ function build(st) {
   for (i = 0; i < COLS * ROWS; i++) {
     p = { i: i, c: i % COLS, r: Math.floor(i / COLS), x: 0, y: 0, g: i, tray: true };
     if (st) { q = st.p[i]; p.x = q[0]; p.y = q[1]; p.g = q[2]; p.tray = !!q[3]; }
-    p.el = toImg(mk(p)); p.el.p = p; P.push(p); order.push(i);
+    p.el = pieceImg(p); p.el.p = p; P.push(p); order.push(i);
   }
   if (st) order = st.o;
   else {
@@ -402,7 +409,7 @@ $("bGameSet").onclick = function () { base += Date.now() - t0; t0 = Date.now(); 
 function liveDiff() {
   var d = opt("rps_diff", 1);
   t0 = Date.now();
-  if (d !== DIFF) { DIFF = d; TOL = Math.min(CW, CH) * TOLK[DIFF]; P.forEach(function (p) { swapEl(p, toImg(mk(p))); }); }
+  if (d !== DIFF) { DIFF = d; TOL = Math.min(CW, CH) * TOLK[DIFF]; P.forEach(function (p) { swapEl(p, pieceImg(p)); }); }
 }
 $("bMenu").onclick = function () { show("home"); };
 window.addEventListener("pagehide", function () { if (cur === "game") save(); });
@@ -630,7 +637,11 @@ function trayStep(d) {
 }
 $("tBig").onclick = function () { trayStep(1); };
 $("tSm").onclick = function () { trayStep(-1); };
-window.addEventListener("resize", function () { if (cur === "game" && P.length) { fit(complete ? 110 : 0); } });
+/* after a rotation iOS reports the new size late and sometimes in two steps: fit again a few times */
+function relayout() { window.scrollTo(0, 0); if (cur === "game" && P.length) { layout(); fit(complete ? 110 : 0); } }
+function relayoutSoon() { relayout(); [120, 400, 900].forEach(function (d) { setTimeout(relayout, d); }); }
+window.addEventListener("resize", relayoutSoon);
+window.addEventListener("orientationchange", relayoutSoon);
 
 window.updOK = function () { var a = document.activeElement; return cur !== "game" && !(a && a.tagName === "INPUT"); };   /* never reload during a puzzle or while typing */
 show("home");

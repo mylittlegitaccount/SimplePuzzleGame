@@ -5,7 +5,7 @@
 <title>Simple Puzzle Game</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="build" content="20261212c">
+<meta name="build" content="20261212d">
 <meta name="apple-mobile-web-app-title" content="Simple Puzzle">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
@@ -473,7 +473,7 @@ function finish() {
    Fingers are tracked by id, so one finger can scroll the list while another drags a piece.
    The list is scrolled in code (with a little momentum) and the page itself never scrolls.
    State is always cleared before a gesture is finished, and stale state is cleaned up at the next touch. */
-var ptr = null, tg = null, lastT = 0, md = false, zTop = 1, raf = 0, cS = 0, cT = 0, why = "-";
+var ptr = null, tg = null, lastT = 0, md = false, zTop = 1, raf = 0, cS = 0, cT = 0, cC = 0, cM = 0, why = "-";
 function byId(list, id) { var i; for (i = 0; i < list.length; i++) if (list[i].identifier === id) return list[i]; return null; }
 function lift(p) { zTop++; mem(p).forEach(function (m) { m.el.style.zIndex = zTop; }); }
 function pull(p, x, y) {
@@ -551,14 +551,14 @@ document.addEventListener("touchstart", function (e) {
   }
 }, { passive: false, capture: true });
 document.addEventListener("touchmove", function (e) {
-  var t;
+  var t; cM++;
   try {
     if (ptr && ptr.id >= 0 && (t = byId(e.touches, ptr.id))) dragMove(t.clientX, t.clientY);
     if (tg && tg.id >= 0 && (t = byId(e.touches, tg.id))) listMove(t.clientX, t.clientY);
   } catch (err) { why = "error: " + err.message; }
 }, { passive: true });
 function tend(e) {
-  var i, t; lastT = Date.now();
+  var i, t; lastT = Date.now(); if (e.type === "touchcancel") cC++;
   for (i = 0; i < e.changedTouches.length; i++) {
     t = e.changedTouches[i];
     if (ptr && ptr.id === t.identifier) endPtr(t.clientX, t.clientY);
@@ -604,7 +604,7 @@ function tp(id, x, y, start) {
   cx.fillStyle = "#ff3da8"; cx.beginPath(); cx.arc(x, y, start ? 5 : 2.5, 0, 6.283); cx.fill();
   tl[id] = [x, y]; tn++; if (!ux[x]) { ux[x] = 1; nx++; } if (!uy[y]) { uy[y] = 1; ny++; }
   ev.push(n); while (ev[0] < n - 1000) ev.shift();
-  $("tInfo").textContent = "x " + x.toFixed(1) + " y " + y.toFixed(1) + " n " + tn + " uniqueX " + nx + " uniqueY " + ny + " /s " + ev.length + " | ptr " + (ptr ? ptr.id : "-") + " tg " + (tg ? tg.id : "-") + " md " + (md ? 1 : 0) + " | board " + cS + " list " + cT + " " + why;
+  $("tInfo").textContent = "x " + x.toFixed(1) + " y " + y.toFixed(1) + " n " + tn + " uniqueX " + nx + " uniqueY " + ny + " /s " + ev.length + " | ptr " + (ptr ? ptr.id : "-") + " tg " + (tg ? tg.id : "-") + " md " + (md ? 1 : 0) + " | board " + cS + " list " + cT + " cancel " + cC + " moves " + cM + " " + why;
 }
 function tt(start) { return function (e) { if (!tOn()) return; for (var i = 0; i < e.changedTouches.length; i++) { var t = e.changedTouches[i]; tp(t.identifier, t.clientX, t.clientY, start); } }; }
 document.addEventListener("touchstart", tt(true), TP);

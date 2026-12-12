@@ -5,7 +5,7 @@
 <title>Simple Puzzle Game</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="build" content="20261212e">
+<meta name="build" content="20261212f">
 <meta name="apple-mobile-web-app-title" content="Simple Puzzle">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
@@ -538,8 +538,8 @@ function fling(v) {
 function endList() { var q = tg; tgNull("endList"); if (q && q.mode === "scroll") fling(q.v); }
 function stale(e) {           /* a finger we think is down is gone: finish its gesture so input never stays blocked */
   if (e.touches.length === e.changedTouches.length) { if (ptr) endPtr(ptr.lx, ptr.ly); tgNull("stale1"); md = false; return; }   /* only one finger on the screen: nothing else can still be held */
-  if (ptr && ptr.id >= 0 && !byId(e.touches, ptr.id)) endPtr(ptr.lx, ptr.ly);
-  if (tg && tg.id >= 0 && !byId(e.touches, tg.id)) tgNull("stale2");
+  if (ptr && ptr.id !== "m" && !byId(e.touches, ptr.id)) endPtr(ptr.lx, ptr.ly);
+  if (tg && tg.id !== "m" && !byId(e.touches, tg.id)) tgNull("stale2");
 }
 /* one touchstart handler on the document (the same place the Test overlay listens, which keeps working) that sends each touch to the board or the list */
 document.addEventListener("touchstart", function (e) {
@@ -556,8 +556,8 @@ document.addEventListener("touchstart", function (e) {
 document.addEventListener("touchmove", function (e) {
   var t; cM++;
   try {
-    if (ptr && ptr.id >= 0 && (t = byId(e.touches, ptr.id))) dragMove(t.clientX, t.clientY);
-    if (tg && tg.id >= 0 && (t = byId(e.touches, tg.id))) listMove(t.clientX, t.clientY);
+    if (ptr && ptr.id !== "m" && (t = byId(e.touches, ptr.id))) dragMove(t.clientX, t.clientY);
+    if (tg && tg.id !== "m" && (t = byId(e.touches, tg.id))) listMove(t.clientX, t.clientY);
   } catch (err) { why = "error: " + err.message; }
   if (tOn()) tail();
 }, { passive: true });
@@ -581,18 +581,18 @@ window.addEventListener("focus", resetInput);
 /* mouse (for testing on a computer) */
 stage.addEventListener("mousedown", function (e) {
   if (Date.now() - lastT < 800 || (e.target.closest && e.target.closest("#done"))) return;
-  md = true; down(e.clientX, e.clientY, e.target, -1);
+  md = true; down(e.clientX, e.clientY, e.target, "m");
 });
-tray.addEventListener("mousedown", function (e) { if (Date.now() - lastT < 800) return; md = true; listDown(e.clientX, e.clientY, e.target, -1); });
+tray.addEventListener("mousedown", function (e) { if (Date.now() - lastT < 800) return; md = true; listDown(e.clientX, e.clientY, e.target, "m"); });
 document.addEventListener("mousemove", function (e) {
   if (!md) return;
-  if (ptr && ptr.id === -1) dragMove(e.clientX, e.clientY);
-  if (tg && tg.id === -1) listMove(e.clientX, e.clientY);
+  if (ptr && ptr.id === "m") dragMove(e.clientX, e.clientY);
+  if (tg && tg.id === "m") listMove(e.clientX, e.clientY);
 });
 document.addEventListener("mouseup", function (e) {
   if (!md) return; md = false;
-  if (ptr && ptr.id === -1) endPtr(e.clientX, e.clientY);
-  if (tg && tg.id === -1) endList();
+  if (ptr && ptr.id === "m") endPtr(e.clientX, e.clientY);
+  if (tg && tg.id === "m") endList();
 });
 tray.addEventListener("wheel", function (e) { e.preventDefault(); tray.scrollTop += e.deltaY; }, { passive: false });
 

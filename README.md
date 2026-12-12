@@ -40,5 +40,8 @@ Pieces are only live canvases while you drag them. Everything else is a plain im
 
 The readout has a second line ("after:") written after the game has handled each touch move: what is held (`ptr`, `tg` with its mode and whether a piece was under the finger), how many list moves were handled, and why the list drag was last cleared.
 
+## Touch ids
+iOS 12 can hand out negative touch identifiers (the readout showed one like -803882974). The game used to treat a negative id as a mouse, which silently stopped every drag and list scroll once iOS started using negative ids. The mouse now has its own marker (`"m"`), so any touch id works.
+
 ## Customise
 Top of the script in `index.html`: `TOLK` (snap distance per difficulty), `jit()` (shape variation), and the `TH` list (themes, weights, search words, Wikipedia article names).

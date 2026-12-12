@@ -5,7 +5,7 @@
 <title>Simple Puzzle Game</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="build" content="20261212d">
+<meta name="build" content="20261212e">
 <meta name="apple-mobile-web-app-title" content="Simple Puzzle">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
@@ -61,8 +61,9 @@ input[type=checkbox]{width:30px;height:30px;margin:0 12px 0 0;padding:0}
 #ddesc{margin:10px 30px 0;min-height:44px;text-align:center;font-weight:400;color:#cfd9de;font-size:19px}
 #cv{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:50;display:none}
 #tInfo{position:fixed;left:110px;top:16px;z-index:51;display:none;font:14px Menlo,Courier,monospace;color:#f4efe4;background:rgba(0,0,0,.5);padding:4px 8px;border-radius:8px;pointer-events:none}
+#tInfo2{position:fixed;left:110px;top:46px;z-index:51;display:none;font:14px Menlo,Courier,monospace;color:#f4efe4;background:rgba(0,0,0,.5);padding:4px 8px;border-radius:8px;pointer-events:none}
 #tClear{position:fixed;left:8px;top:8px;z-index:51;display:none;min-height:40px;padding:0 14px;margin:0;font-size:18px}
-body.t #cv,body.t #tInfo,body.t #tClear{display:block}
+body.t #cv,body.t #tInfo,body.t #tInfo2,body.t #tClear{display:block}
 </style>
 </head>
 <body>
@@ -89,7 +90,7 @@ body.t #cv,body.t #tInfo,body.t #tClear{display:block}
 <div id="tray"><div id="tbar"><div id="trow"><button id="tBig">&#9664;</button><button id="tSm">&#9654;</button></div></div><div id="tlist"></div><button class="rnd" id="bGameBack">&larr;</button><button class="rnd" id="bGameSet">&#9881;&#xFE0E;</button></div>
 <div id="load">Läser in bilden…</div></div>
 
-<canvas id="cv"></canvas><div id="tInfo"></div><button class="btn" id="tClear">Rensa</button>
+<canvas id="cv"></canvas><div id="tInfo"></div><div id="tInfo2"></div><button class="btn" id="tClear">Rensa</button>
 <script>
 (function () {
 'use strict';
@@ -346,7 +347,7 @@ function build(st) {
   cfg(st ? st.S : sizePx(), st && st.g);
   board.style.width = GW + "px"; board.style.height = GH + "px"; layout();
   for (i = k.length - 1; i >= 0; i--) if (k[i] !== board) world.removeChild(k[i]);
-  tray.innerHTML = ""; P = []; complete = false; ptr = null; tg = null; md = false; stopFling();
+  tray.innerHTML = ""; P = []; complete = false; ptr = null; tgNull("build"); md = false; stopFling();
   moves = st ? st.m : 0; base = st ? st.t : 0; t0 = Date.now();
   vs = st ? st.vs : grid(ROWS, COLS - 1); hs = st ? st.hs : grid(ROWS - 1, COLS);
   ov = st ? st.ov : jit(ROWS, COLS - 1); oh = st ? st.oh : jit(ROWS - 1, COLS);
@@ -473,7 +474,8 @@ function finish() {
    Fingers are tracked by id, so one finger can scroll the list while another drags a piece.
    The list is scrolled in code (with a little momentum) and the page itself never scrolls.
    State is always cleared before a gesture is finished, and stale state is cleaned up at the next touch. */
-var ptr = null, tg = null, lastT = 0, md = false, zTop = 1, raf = 0, cS = 0, cT = 0, cC = 0, cM = 0, why = "-";
+var ptr = null, tg = null, lastT = 0, md = false, zTop = 1, raf = 0, cS = 0, cT = 0, cC = 0, cM = 0, cL = 0, lastNull = "-", why = "-";
+function tgNull(r) { tg = null; lastNull = r; }
 function byId(list, id) { var i; for (i = 0; i < list.length; i++) if (list[i].identifier === id) return list[i]; return null; }
 function lift(p) { zTop++; mem(p).forEach(function (m) { m.el.style.zIndex = zTop; }); }
 function pull(p, x, y) {
@@ -502,10 +504,11 @@ function dragMove(x, y) {
   ptr.lx = x; ptr.ly = y;
 }
 function listMove(x, y) {
+  cL++;
   var dx = x - tg.sx, dy = y - tg.sy, now = Date.now(), dt, p, id;
   if (!tg.mode) {
     if (tg.p && !ptr && Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy)) {
-      p = tg.p; id = tg.id; tg = null;
+      p = tg.p; id = tg.id; tgNull("pull");
       try { pull(p, x, y); } catch (err) { why = "pull failed: " + err.message; p.tray = true; if (p.tel) { p.el = p.tel; p.el.style.visibility = ""; p.tel = null; } return; }
       ptr = { p: p, id: id, lx: x, ly: y, mv: 0 }; lift(p); why = "drag"; return;
     }
@@ -532,11 +535,11 @@ function fling(v) {
   }
   raf = requestAnimationFrame(step);
 }
-function endList() { var q = tg; tg = null; if (q && q.mode === "scroll") fling(q.v); }
+function endList() { var q = tg; tgNull("endList"); if (q && q.mode === "scroll") fling(q.v); }
 function stale(e) {           /* a finger we think is down is gone: finish its gesture so input never stays blocked */
-  if (e.touches.length === e.changedTouches.length) { if (ptr) endPtr(ptr.lx, ptr.ly); tg = null; md = false; return; }   /* only one finger on the screen: nothing else can still be held */
+  if (e.touches.length === e.changedTouches.length) { if (ptr) endPtr(ptr.lx, ptr.ly); tgNull("stale1"); md = false; return; }   /* only one finger on the screen: nothing else can still be held */
   if (ptr && ptr.id >= 0 && !byId(e.touches, ptr.id)) endPtr(ptr.lx, ptr.ly);
-  if (tg && tg.id >= 0 && !byId(e.touches, tg.id)) tg = null;
+  if (tg && tg.id >= 0 && !byId(e.touches, tg.id)) tgNull("stale2");
 }
 /* one touchstart handler on the document (the same place the Test overlay listens, which keeps working) that sends each touch to the board or the list */
 document.addEventListener("touchstart", function (e) {
@@ -556,6 +559,7 @@ document.addEventListener("touchmove", function (e) {
     if (ptr && ptr.id >= 0 && (t = byId(e.touches, ptr.id))) dragMove(t.clientX, t.clientY);
     if (tg && tg.id >= 0 && (t = byId(e.touches, tg.id))) listMove(t.clientX, t.clientY);
   } catch (err) { why = "error: " + err.message; }
+  if (tOn()) tail();
 }, { passive: true });
 function tend(e) {
   var i, t; lastT = Date.now(); if (e.type === "touchcancel") cC++;
@@ -564,13 +568,13 @@ function tend(e) {
     if (ptr && ptr.id === t.identifier) endPtr(t.clientX, t.clientY);
     if (tg && tg.id === t.identifier) endList();
   }
-  if (!e.touches.length) { if (ptr) endPtr(ptr.lx, ptr.ly); tg = null; }
+  if (!e.touches.length) { if (ptr) endPtr(ptr.lx, ptr.ly); tgNull("tend"); }
 }
 document.addEventListener("touchend", tend);
 document.addEventListener("touchcancel", tend);
-window.addEventListener("blur", function () { if (ptr) endPtr(ptr.lx, ptr.ly); tg = null; md = false; });
+window.addEventListener("blur", function () { if (ptr) endPtr(ptr.lx, ptr.ly); tgNull("blur"); md = false; });
 /* never let a half-finished gesture survive leaving or returning to the app, or starting a new puzzle */
-function resetInput() { if (ptr) endPtr(ptr.lx, ptr.ly); tg = null; md = false; stopFling(); }
+function resetInput() { if (ptr) endPtr(ptr.lx, ptr.ly); tgNull("reset"); md = false; stopFling(); }
 document.addEventListener("visibilitychange", resetInput);
 window.addEventListener("pageshow", resetInput);
 window.addEventListener("focus", resetInput);
@@ -606,6 +610,7 @@ function tp(id, x, y, start) {
   ev.push(n); while (ev[0] < n - 1000) ev.shift();
   $("tInfo").textContent = "x " + x.toFixed(1) + " y " + y.toFixed(1) + " n " + tn + " uniqueX " + nx + " uniqueY " + ny + " /s " + ev.length + " | ptr " + (ptr ? ptr.id : "-") + " tg " + (tg ? tg.id : "-") + " md " + (md ? 1 : 0) + " | board " + cS + " list " + cT + " cancel " + cC + " moves " + cM + " " + why;
 }
+function tail() { $("tInfo2").textContent = "after: ptr " + (ptr ? ptr.id : "-") + " tg " + (tg ? tg.id + "/" + (tg.mode || "-") + "/" + (tg.p ? "piece" : "nopiece") : "-") + " listMoves " + cL + " lastCleared " + lastNull + " " + why; }
 function tt(start) { return function (e) { if (!tOn()) return; for (var i = 0; i < e.changedTouches.length; i++) { var t = e.changedTouches[i]; tp(t.identifier, t.clientX, t.clientY, start); } }; }
 document.addEventListener("touchstart", tt(true), TP);
 document.addEventListener("touchmove", tt(false), TP);

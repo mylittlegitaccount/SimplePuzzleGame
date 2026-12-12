@@ -38,5 +38,7 @@ The game no longer cancels every touch: only the start of a touch on the board o
 ## Memory use
 Pieces are only live canvases while you drag them. Everything else is a plain image, which uses far fewer GPU layers and less memory on the iPad mini 2. The Test overlay canvas is drawn at 1x resolution for the same reason.
 
+The readout has a second line ("after:") written after the game has handled each touch move: what is held (`ptr`, `tg` with its mode and whether a piece was under the finger), how many list moves were handled, and why the list drag was last cleared.
+
 ## Customise
 Top of the script in `index.html`: `TOLK` (snap distance per difficulty), `jit()` (shape variation), and the `TH` list (themes, weights, search words, Wikipedia article names).

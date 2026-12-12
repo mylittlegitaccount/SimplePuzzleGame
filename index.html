@@ -5,6 +5,7 @@
 <title>Simple Puzzle Game</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="build" content="20261212a">
 <meta name="apple-mobile-web-app-title" content="Simple Puzzle">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
@@ -617,7 +618,7 @@ $("tBig").onclick = function () { trayStep(1); };
 $("tSm").onclick = function () { trayStep(-1); };
 window.addEventListener("resize", function () { if (cur === "game" && P.length) { fit(complete ? 110 : 0); } });
 
-window.updOK = function () { return cur === "home"; };   /* only auto-update while on the main menu */
+window.updOK = function () { var a = document.activeElement; return cur !== "game" && !(a && a.tagName === "INPUT"); };   /* never reload during a puzzle or while typing */
 show("home");
 checkKey(function (ok, why) {
   keyMsg(ok, why);
@@ -627,15 +628,15 @@ checkKey(function (ok, why) {
 })();
 </script>
 <script>
-/* auto-update: if GitHub has a newer copy of this page, load it (checked at start and whenever the app is reopened) */
+/* auto-update: if the page on GitHub has a different build id than the one running, load it (checked at start and when the app is reopened) */
 (function () {
   try {
-    var path = location.pathname;
+    var path = location.pathname, mine = document.querySelector('meta[name="build"]').content;
     var check = function () {
       if (!window.fetch || (window.updOK && !window.updOK())) return;
-      fetch(path + "?t=" + Date.now(), { method: "HEAD", cache: "no-store" }).then(function (r) {
-        var lm = r.headers.get("last-modified"), n = lm ? Date.parse(lm) : 0, cur = Date.parse(document.lastModified), last = +(localStorage.getItem("upd") || 0);
-        if (n && cur && n - cur > 1000 && Date.now() - last > 20000) { localStorage.setItem("upd", Date.now()); location.replace(path + "?v=" + n); }
+      fetch(path + "?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.text(); }).then(function (t) {
+        var m = t.match(/name="build" content="([^"]+)"/), last = +(localStorage.getItem("upd") || 0);
+        if (m && m[1] !== mine && Date.now() - last > 20000) { localStorage.setItem("upd", Date.now()); location.replace(path + "?v=" + encodeURIComponent(m[1])); }
       }).catch(function () {});
     };
     check();

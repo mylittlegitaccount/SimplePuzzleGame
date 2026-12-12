@@ -10,7 +10,7 @@ Jigsaw puzzle game for the iPad mini 2 (iOS 12.5), as a web app. One file, no bu
 5. Share button, **Add to Home Screen**. After an update, close the app fully and reopen it (or reload in Safari) to get the new version.
 
 ## Updates on the home screen
-The game checks at start (and whenever the app is reopened, on the main menu) whether the page on GitHub is newer, and loads the new version by itself. Upload the new `index.html`, wait a minute for GitHub Pages, then open the app. Apps added to the home screen before this feature existed must be removed and added again once.
+At start (and whenever the app is reopened) the game fetches the page from GitHub and compares its build id (`<meta name="build">` in the head) with the one that is running. If they differ, the new version is loaded automatically. It never reloads during a puzzle or while you are typing a key. Upload the new `index.html`, wait a minute for GitHub Pages, then open the app. A home screen app that was added before this exact check existed must be removed and added again once.
 
 ## Pictures
 - **Without a key:** pictures come from Wikipedia article lead images (animals, flowers, landscapes, paintings, cultural buildings). Nothing to set up.

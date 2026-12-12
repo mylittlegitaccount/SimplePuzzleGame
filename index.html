@@ -5,7 +5,7 @@
 <title>Simple Puzzle Game</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="build" content="20261212b">
+<meta name="build" content="20261212c">
 <meta name="apple-mobile-web-app-title" content="Simple Puzzle">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
@@ -310,8 +310,8 @@ function mk(p, c) {
 }
 /* a finished piece is kept as a plain image: hundreds of live canvases each cost the iPad a GPU layer and memory.
    (If the browser refuses to export the canvas, the canvas itself is kept.) */
-function toImg(c) {
-  try { var im = new Image(); im.src = c.toDataURL(); im.draggable = false; return im; } catch (e) { return c; }
+function toImg(c, keep) {   /* keep: the canvas is still on screen; otherwise it is a temporary one and is released at once */
+  try { var im = new Image(); im.src = c.toDataURL(); im.draggable = false; if (!keep) { c.width = c.height = 0; } return im; } catch (e) { return c; }
 }
 function swapEl(p, n) {
   var e = p.el; if (n === e) return;
@@ -320,6 +320,7 @@ function swapEl(p, n) {
     n.p = p; n.className = e.className; n.style.cssText = e.style.cssText;
     if (e.parentNode) e.parentNode.replaceChild(n, e);
     p.el = n;
+    if (e.tagName === "CANVAS") { e.width = e.height = 0; }   /* give the iPad its canvas memory back */
   }
   if (n.tagName === "IMG" && !n.complete) n.onload = go; else go();
 }
@@ -454,7 +455,7 @@ function drop(p, x, y, moved) {
   }
   ms.forEach(setPos);
   if (ms.some(isHome)) ms.forEach(function (q) { q.el.style.zIndex = ""; world.insertBefore(q.el, board.nextSibling); });
-  ms.forEach(function (q) { if (q.el.tagName === "CANVAS") swapEl(q, toImg(q.el)); });
+  ms.forEach(function (q) { if (q.el.tagName === "CANVAS") swapEl(q, toImg(q.el, true)); });
   if (moved) moves++;
   if (P.every(function (q) { return q.g === P[0].g; }) && isHome(P[0])) finish(); else save();
 }
@@ -504,7 +505,9 @@ function listMove(x, y) {
   var dx = x - tg.sx, dy = y - tg.sy, now = Date.now(), dt, p, id;
   if (!tg.mode) {
     if (tg.p && !ptr && Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy)) {
-      p = tg.p; id = tg.id; tg = null; pull(p, x, y); ptr = { p: p, id: id, lx: x, ly: y, mv: 0 }; lift(p); return;
+      p = tg.p; id = tg.id; tg = null;
+      try { pull(p, x, y); } catch (err) { why = "pull failed: " + err.message; p.tray = true; if (p.tel) { p.el = p.tel; p.el.style.visibility = ""; p.tel = null; } return; }
+      ptr = { p: p, id: id, lx: x, ly: y, mv: 0 }; lift(p); why = "drag"; return;
     }
     if (Math.abs(dy) > 6) tg.mode = "scroll"; else return;
   }
@@ -548,9 +551,11 @@ document.addEventListener("touchstart", function (e) {
   }
 }, { passive: false, capture: true });
 document.addEventListener("touchmove", function (e) {
-  var t; 
-  if (ptr && ptr.id >= 0 && (t = byId(e.touches, ptr.id))) dragMove(t.clientX, t.clientY);
-  if (tg && tg.id >= 0 && (t = byId(e.touches, tg.id))) listMove(t.clientX, t.clientY);
+  var t;
+  try {
+    if (ptr && ptr.id >= 0 && (t = byId(e.touches, ptr.id))) dragMove(t.clientX, t.clientY);
+    if (tg && tg.id >= 0 && (t = byId(e.touches, tg.id))) listMove(t.clientX, t.clientY);
+  } catch (err) { why = "error: " + err.message; }
 }, { passive: true });
 function tend(e) {
   var i, t; lastT = Date.now();

@@ -32,5 +32,8 @@ On the picture-choice screen there is a **Test** checkbox. If it is ticked when 
 ## Touch handling
 The game no longer cancels every touch: only the start of a touch on the board or list is cancelled (needed so iOS does not take over the drag; buttons are left alone), while the touch-move listener is passive, pieces are moved with plain 2D transforms instead of `translate3d` (which gave every piece canvas its own GPU layer), and pinch-zoom is blocked with a gesture handler. The page is fixed in place, so it cannot pan.
 
+## Memory use
+Pieces are only live canvases while you drag them. Everything else is a plain image, which uses far fewer GPU layers and less memory on the iPad mini 2. The Test overlay canvas is drawn at 1x resolution for the same reason.
+
 ## Customise
 Top of the script in `index.html`: `TOLK` (snap distance per difficulty), `jit()` (shape variation), and the `TH` list (themes, weights, search words, Wikipedia article names).

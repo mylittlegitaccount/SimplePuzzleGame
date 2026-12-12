@@ -309,6 +309,21 @@ function mk(p, c) {
   x.lineJoin = "round"; x.lineWidth = 2; x.strokeStyle = "rgba(0,0,0," + [0.55, 0.4, 0.16][DIFF] + ")"; x.stroke();
   return c;
 }
+/* a finished piece is kept as a plain image: hundreds of live canvases each cost the iPad a GPU layer and memory.
+   (If the browser refuses to export the canvas, the canvas itself is kept.) */
+function toImg(c) {
+  try { var im = new Image(); im.src = c.toDataURL(); im.draggable = false; return im; } catch (e) { return c; }
+}
+function swapEl(p, n) {
+  var e = p.el; if (n === e) return;
+  function go() {                     /* swap only when the image is ready, so a piece never blinks out */
+    if (p.el !== e) return;
+    n.p = p; n.className = e.className; n.style.cssText = e.style.cssText;
+    if (e.parentNode) e.parentNode.replaceChild(n, e);
+    p.el = n;
+  }
+  if (n.tagName === "IMG" && !n.complete) n.onload = go; else go();
+}
 function makeSrc(img) {
   var c = document.createElement("canvas"), x, s, w, h;
   c.width = GW * R; c.height = GH * R; x = c.getContext("2d");
@@ -338,7 +353,7 @@ function build(st) {
   for (i = 0; i < COLS * ROWS; i++) {
     p = { i: i, c: i % COLS, r: Math.floor(i / COLS), x: 0, y: 0, g: i, tray: true };
     if (st) { q = st.p[i]; p.x = q[0]; p.y = q[1]; p.g = q[2]; p.tray = !!q[3]; }
-    p.el = mk(p); p.el.p = p; P.push(p); order.push(i);
+    p.el = toImg(mk(p)); p.el.p = p; P.push(p); order.push(i);
   }
   if (st) order = st.o;
   else {
@@ -387,7 +402,7 @@ $("bGameSet").onclick = function () { base += Date.now() - t0; t0 = Date.now(); 
 function liveDiff() {
   var d = opt("rps_diff", 1);
   t0 = Date.now();
-  if (d !== DIFF) { DIFF = d; TOL = Math.min(CW, CH) * TOLK[DIFF]; P.forEach(function (p) { mk(p, p.el); }); }
+  if (d !== DIFF) { DIFF = d; TOL = Math.min(CW, CH) * TOLK[DIFF]; P.forEach(function (p) { swapEl(p, toImg(mk(p))); }); }
 }
 $("bMenu").onclick = function () { show("home"); };
 window.addEventListener("pagehide", function () { if (cur === "game") save(); });
@@ -440,6 +455,7 @@ function drop(p, x, y, moved) {
   }
   ms.forEach(setPos);
   if (ms.some(isHome)) ms.forEach(function (q) { q.el.style.zIndex = ""; world.insertBefore(q.el, board.nextSibling); });
+  ms.forEach(function (q) { if (q.el.tagName === "CANVAS") swapEl(q, toImg(q.el)); });
   if (moved) moves++;
   if (P.every(function (q) { return q.g === P[0].g; }) && isHome(P[0])) finish(); else save();
 }
@@ -565,7 +581,7 @@ tray.addEventListener("wheel", function (e) { e.preventDefault(); tray.scrollTop
    A transparent canvas over the puzzle. Every touch point the screen reports is a dot, points of one finger are joined by a line. Touches pass through to the puzzle. */
 var cv = $("cv"), cx = cv.getContext("2d"), tl = {}, tn = 0, nx = 0, ny = 0, ux = {}, uy = {}, ev = [], TP = { passive: true, capture: true };
 function tOn() { return document.body.className === "t"; }
-function tsize() { var d = window.devicePixelRatio || 1; cv.width = window.innerWidth * d; cv.height = window.innerHeight * d; cx.setTransform(d, 0, 0, d, 0, 0); }
+function tsize() { var d = 1; cv.width = window.innerWidth * d; cv.height = window.innerHeight * d; cx.setTransform(d, 0, 0, d, 0, 0); }
 function tclear() { cx.clearRect(0, 0, window.innerWidth, window.innerHeight); tl = {}; tn = nx = ny = 0; ux = {}; uy = {}; ev = []; $("tInfo").textContent = "Testläge på"; }
 function tp(id, x, y, start) {
   var p = tl[id], n = Date.now();

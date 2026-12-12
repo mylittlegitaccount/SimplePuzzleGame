@@ -46,5 +46,8 @@ iOS 12 can hand out negative touch identifiers (the readout showed one like -803
 ## Rotation
 After the iPad is rotated the board is fitted again several times over the next second, because iOS reports the new screen size late.
 
+## Version
+The version is shown at the bottom of the settings. It lives in `<meta name="build">` in the head of `index.html` and is also what the home screen auto-update compares. Whoever changes the file (a person or an AI) must increase it by 0.01 each time.
+
 ## Customise
 Top of the script in `index.html`: `TOLK` (snap distance per difficulty), `jit()` (shape variation), and the `TH` list (themes, weights, search words, Wikipedia article names).

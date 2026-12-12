@@ -5,7 +5,9 @@
 <title>Simple Puzzle Game</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="build" content="20261212i">
+<!-- VERSION NOTE FOR ANY AI OR PERSON WHO EDITS THIS FILE: the version below is shown in the settings and is what the auto-update compares.
+     Whenever you change anything in this file, increase the version by 0.01 (1.00 -> 1.01 -> 1.02 ...). If you do not, installed copies will not update. -->
+<meta name="build" content="1.00">
 <meta name="apple-mobile-web-app-title" content="Simple Puzzle">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
@@ -81,7 +83,7 @@ body.t #cv,body.t #tInfo,body.t #tInfo2,body.t #tClear{display:block}
 <div class="row"><input id="key" autocomplete="off" autocapitalize="off" autocorrect="off"></div></div>
 <div class="lbl">Bitstorlek</div><div class="row"><button class="btn sm" id="bSm">&minus;</button><span id="szv"></span><button class="btn sm" id="bBg">+</button></div><p class="note">Gäller nästa nya pussel. Ett pågående pussel fortsätter som det är.</p>
 <div class="lbl">Svårighet</div><div class="seg" id="segD"></div><p id="ddesc"></p><p class="note2">Snäppavstånd och konturer ändras direkt i ett pågående pussel. Formerna ändras först i nästa nya pussel.</p>
-<label class="chk"><input type="checkbox" id="tst">Test (visa beröringspunkter)</label><p id="smsg"></p></div>
+<label class="chk"><input type="checkbox" id="tst">Test (visa beröringspunkter)</label><p id="smsg"></p><div id="ver" style="opacity:.6;font-size:18px;margin-top:4px"></div></div>
 <button class="rnd br" id="bSetBack">&larr;</button></div>
 
 <div id="game" class="scr">
@@ -178,6 +180,7 @@ $("bSetBack").onclick = function () {
 var tc = $("tst");
 tc.checked = opt("rps_tst", 0) === 1;
 tc.onchange = function () { sset("rps_tst", tc.checked ? 1 : 0); };
+$("ver").textContent = "Version " + document.querySelector('meta[name="build"]').content;
 
 /* ---------- picking pictures ---------- */
 var TH = [
@@ -316,10 +319,19 @@ function toImg(c) {
 }
 var scratch = null;
 /* a list piece is drawn on ONE reusable canvas and kept as an image, so building hundreds of pieces never needs hundreds of canvases */
+function drawn(c) {   /* the middle of a piece is always picture: if it is empty, the picture was not drawn */
+  try { return c.getContext("2d").getImageData(c.width >> 1, c.height >> 1, 1, 1).data[3] > 0; } catch (e) { return true; }
+}
 function pieceImg(p) {
   scratch = scratch || document.createElement("canvas");
-  var n = toImg(mk(p, scratch));
-  return n === scratch ? mk(p) : n;       /* the browser would not export it: use a canvas of its own */
+  var k, c, n;
+  for (k = 0; k < 4; k++) {            /* iOS sometimes draws nothing: check, and draw again (on a fresh canvas) if so */
+    c = k ? document.createElement("canvas") : scratch;
+    mk(p, c);
+    if (drawn(c)) break;
+  }
+  n = toImg(c);
+  return n === c && c === scratch ? mk(p) : n;       /* the browser would not export it: use a canvas of its own */
 }
 function swapEl(p, n) {
   var e = p.el; if (n === e) return;
@@ -606,13 +618,14 @@ tray.addEventListener("wheel", function (e) { e.preventDefault(); tray.scrollTop
    A transparent canvas over the puzzle. Every touch point the screen reports is a dot, points of one finger are joined by a line. Touches pass through to the puzzle. */
 var cv = $("cv"), cx = cv.getContext("2d"), tl = {}, tn = 0, nx = 0, ny = 0, ux = {}, uy = {}, ev = [], TP = { passive: true, capture: true };
 function tOn() { return document.body.className === "t"; }
-function tsize() { var d = 1; cv.width = window.innerWidth * d; cv.height = window.innerHeight * d; cx.setTransform(d, 0, 0, d, 0, 0); }
-function tclear() { cx.clearRect(0, 0, window.innerWidth, window.innerHeight); tl = {}; tn = nx = ny = 0; ux = {}; uy = {}; ev = []; $("tInfo").textContent = "Testläge på"; }
+function tsize() { var r = cv.getBoundingClientRect(); cv.width = Math.round(r.width) || window.innerWidth; cv.height = Math.round(r.height) || window.innerHeight; cx.setTransform(1, 0, 0, 1, 0, 0); }
+function tfix() { var r = cv.getBoundingClientRect(); if (Math.round(r.width) !== cv.width || Math.round(r.height) !== cv.height) { tsize(); tclear(); } }
+function tclear() { cx.clearRect(0, 0, cv.width, cv.height); tl = {}; tn = nx = ny = 0; ux = {}; uy = {}; ev = []; $("tInfo").textContent = "Testläge på"; }
 function tp(id, x, y, start) {
-  var p = tl[id], n = Date.now();
-  if (p && !start) { cx.strokeStyle = "rgba(120,200,255,.85)"; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(p[0], p[1]); cx.lineTo(x, y); cx.stroke(); }
-  cx.fillStyle = "#ff3da8"; cx.beginPath(); cx.arc(x, y, start ? 5 : 2.5, 0, 6.283); cx.fill();
-  tl[id] = [x, y]; tn++; if (!ux[x]) { ux[x] = 1; nx++; } if (!uy[y]) { uy[y] = 1; ny++; }
+  var p = tl[id], n = Date.now(), r = cv.getBoundingClientRect(), X = (x - r.left) * cv.width / (r.width || 1), Y = (y - r.top) * cv.height / (r.height || 1);
+  if (p && !start) { cx.strokeStyle = "rgba(120,200,255,.85)"; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(p[0], p[1]); cx.lineTo(X, Y); cx.stroke(); }
+  cx.fillStyle = "#ff3da8"; cx.beginPath(); cx.arc(X, Y, start ? 5 : 2.5, 0, 6.283); cx.fill();
+  tl[id] = [X, Y]; tn++; if (!ux[x]) { ux[x] = 1; nx++; } if (!uy[y]) { uy[y] = 1; ny++; }
   ev.push(n); while (ev[0] < n - 1000) ev.shift();
   $("tInfo").textContent = "x " + x.toFixed(1) + " y " + y.toFixed(1) + " n " + tn + " uniqueX " + nx + " uniqueY " + ny + " /s " + ev.length + " | ptr " + (ptr ? ptr.id : "-") + " tg " + (tg ? tg.id : "-") + " md " + (md ? 1 : 0) + " | board " + cS + " list " + cT + " cancel " + cC + " moves " + cM + " " + why;
 }
@@ -625,7 +638,7 @@ document.addEventListener("touchcancel", function () { tl = {}; }, TP);
 document.addEventListener("mousedown", function (e) { if (tOn() && Date.now() - lastT > 800) tp("m", e.clientX, e.clientY, true); }, true);
 document.addEventListener("mousemove", function (e) { if (tOn() && e.buttons && Date.now() - lastT > 800) tp("m", e.clientX, e.clientY, false); }, true);
 $("tClear").onclick = tclear;
-window.addEventListener("resize", function () { if (tOn()) { tsize(); tclear(); } });
+window.addEventListener("resize", function () { if (tOn()) tfix(); });
 /* pinch-zoom is blocked here instead of cancelling every touch */
 document.addEventListener("gesturestart", function (e) { e.preventDefault(); });
 
@@ -638,7 +651,7 @@ function trayStep(d) {
 $("tBig").onclick = function () { trayStep(1); };
 $("tSm").onclick = function () { trayStep(-1); };
 /* after a rotation iOS reports the new size late and sometimes in two steps: fit again a few times */
-function relayout() { window.scrollTo(0, 0); if (cur === "game" && P.length) { layout(); fit(complete ? 110 : 0); } }
+function relayout() { window.scrollTo(0, 0); if (tOn()) tfix(); if (cur === "game" && P.length) { layout(); fit(complete ? 110 : 0); } }
 function relayoutSoon() { relayout(); [120, 400, 900].forEach(function (d) { setTimeout(relayout, d); }); }
 window.addEventListener("resize", relayoutSoon);
 window.addEventListener("orientationchange", relayoutSoon);

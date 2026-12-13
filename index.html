@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <!-- VERSION NOTE FOR ANY AI OR PERSON WHO EDITS THIS FILE: the version below is shown in the settings and is what the auto-update compares.
      Whenever you change anything in this file, increase the version by 0.01 (1.00 -> 1.01 -> 1.02 ...). If you do not, installed copies will not update. -->
-<meta name="build" content="1.01">
+<meta name="build" content="1.03">
 <meta name="apple-mobile-web-app-title" content="Simple Puzzle">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
@@ -28,7 +28,7 @@ h1{position:absolute;top:44px;left:0;right:0;margin:0;text-align:center;font:700
 .card{position:relative;width:22vw;height:28vw;max-height:300px;margin:0 1vw 22px;border:4px solid #f2c14e;border-radius:10px;overflow:hidden;background:#10191f}
 .card img{width:100%;height:100%;object-fit:cover;display:block}
 #msg,#smsg{min-height:30px;margin:14px 20px 0;text-align:center;font-weight:400;color:#cfd9de}
-#stage{position:absolute;left:0;top:0;bottom:0;right:128px;overflow:hidden;background:#000;border-top:3px solid #000;border-bottom:3px solid #000}
+#stage{position:absolute;left:0;top:0;bottom:0;right:128px;overflow:hidden;background:#22323d;border-top:3px solid #000;border-bottom:3px solid #000}
 #world{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0}
 #board{position:absolute;left:0;top:0;width:900px;height:600px;background:#2e434f;outline:3px dashed #5d7886;outline-offset:6px}
 .p{position:absolute;left:0;top:0}
@@ -61,6 +61,8 @@ input[type=checkbox]{width:30px;height:30px;margin:0 12px 0 0;padding:0}
 .seg button{min-height:56px;padding:0 20px;margin:0 6px;border-radius:10px;border:2px solid #5d7886;background:transparent;color:#cfd9de;font:600 20px -apple-system,Arial,sans-serif}
 .seg button.on{background:#f2c14e;color:#1b2630;border-color:#f2c14e}
 #ddesc{margin:10px 30px 0;min-height:44px;text-align:center;font-weight:400;color:#cfd9de;font-size:19px}
+.ind{position:fixed;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;pointer-events:none;z-index:100;box-sizing:border-box}
+.press{background:rgba(255,214,0,.25);border:2px solid rgba(255,214,0,.25)}
 #cv{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:50;display:none}
 #tInfo{position:fixed;left:110px;top:16px;z-index:51;display:none;font:14px Menlo,Courier,monospace;color:#f4efe4;background:rgba(0,0,0,.5);padding:4px 8px;border-radius:8px;pointer-events:none}
 #tInfo2{position:fixed;left:110px;top:46px;z-index:51;display:none;font:14px Menlo,Courier,monospace;color:#f4efe4;background:rgba(0,0,0,.5);padding:4px 8px;border-radius:8px;pointer-events:none}
@@ -81,9 +83,9 @@ body.t #cv,body.t #tInfo,body.t #tInfo2,body.t #tClear{display:block}
 <div id="set" class="scr">
 <div class="mid col"><div id="keyrow" class="col2"><div>Pixabay API-nyckel (valfri)</div>
 <div class="row"><input id="key" autocomplete="off" autocapitalize="off" autocorrect="off"></div></div>
-<div class="lbl">Bitstorlek</div><div class="row"><button class="btn sm" id="bSm">&minus;</button><span id="szv"></span><button class="btn sm" id="bBg">+</button></div><p class="note">Ändrar bara hur stort brädet är (en svart kant växer runt det och listan blir bredare). Antalet bitar ändras inte, så ett pågående pussel kan fortsätta med ny storlek.</p>
+<div class="lbl">Bitstorlek</div><div class="row"><button class="btn sm" id="bSm">&minus;</button><span id="szv"></span><button class="btn sm" id="bBg">+</button><span id="pcs" style="display:inline-flex;align-items:center;margin-left:22px"></span></div>
 <div class="lbl">Svårighet</div><div class="seg" id="segD"></div><p id="ddesc"></p><p class="note2">Snäppavstånd och konturer ändras direkt i ett pågående pussel. Formerna ändras först i nästa nya pussel.</p>
-<label class="chk"><input type="checkbox" id="tst">Test (visa beröringspunkter)</label><p id="smsg"></p><div id="ver" style="opacity:.6;font-size:18px;margin-top:4px"></div><div id="updst" style="opacity:.6;font-size:16px"></div></div>
+<label class="chk"><input type="checkbox" id="tst">Test (visa beröringspunkter)</label><label class="chk"><input type="checkbox" id="tst2">Test (gul cirkel vid tryck)</label><p id="smsg"></p><div id="ver" style="opacity:.6;font-size:18px;margin-top:4px"></div><div id="updst" style="opacity:.6;font-size:16px"></div></div>
 <button class="rnd br" id="bSetBack">&larr;</button></div>
 
 <div id="game" class="scr">
@@ -98,15 +100,15 @@ body.t #cv,body.t #tInfo,body.t #tInfo2,body.t #tClear{display:block}
 'use strict';
 var R = 1.5, TOLK = [0.35, 0.25, 0.15], BASE = 54, COLS, ROWS, CW, CH, SZ, M, PW, PH, TS, TOL, GW = 900, GH = 600, DIFF = 1, keyOK = null;
 function opt(k, d) { var v = sget(k); return v === null ? d : +v; }
-function psz() { return Math.max(50, Math.min(100, opt("rps_psz", 100))); }   /* board size in percent; 100 = the board fills the room next to the list */
-function sizePx() { return BASE; }   /* the number of pieces never depends on the size setting */
+function psz() { return Math.max(80, Math.min(200, opt("rps_psz", 100))); }
+function sizePx() { return Math.round(BASE * psz() / 100); }
 function ts0(S) { return Math.min(110, Math.round((S + 2 * Math.round(S * 0.32)) * 0.9)); }
 function tsFor(S) { return Math.max(30, Math.min(150, Math.round(ts0(S) * (1 + 0.02 * opt("rps_tk", 0))))); }
 function lwFor(ts) { return Math.max(96, ts + 18); }
 function setTS() { TS = tsFor(SZ); }
 /* the grid fills the screen minus the list (and the 2 x 3 px black borders); pieces are as square as the fit allows */
 function geom(S) {
-  var lw = lwFor(ts0(S)), aw = window.innerWidth - lw, ah = window.innerHeight - 6,
+  var lw = lwFor(tsFor(S)), aw = window.innerWidth - lw, ah = window.innerHeight - 6,
       c = Math.max(2, Math.round(aw / S)), r = Math.max(2, Math.round(ah / S));
   return { c: c, r: r, cw: Math.floor(aw / c), ch: Math.floor(ah / r) };
 }
@@ -151,9 +153,27 @@ function checkKey(cb) {
     .catch(function (e) { cb(false, e && e.message === "bad" ? "bad" : "net"); });
 }
 kin.oninput = function () { sset("rps_key", kin.value.replace(/\s/g, "")); $("smsg").textContent = "Kontrollerar…"; clearTimeout(kt); kt = setTimeout(function () { checkKey(keyMsg); }, 700); };
-function drawSz() { var g = geom(sizePx()); $("szv").textContent = psz() + " %  ·  " + g.c * g.r + " bitar i nya pussel"; }
-$("bSm").onclick = function () { sset("rps_psz", Math.max(50, psz() - 2)); drawSz(); };
-$("bBg").onclick = function () { sset("rps_psz", Math.min(100, psz() + 2)); drawSz(); };
+/* outlines of three pieces (four knobs, four holes, two of each) at the size the setting gives, drawn at 60% so that 200% still fits */
+function pcPath(k, a) {
+  var m = a * 0.3, S = [[0.37, 0], [0.37, 0.07, 0.30, 0.09, 0.30, 0.17], [0.30, 0.28, 0.70, 0.28, 0.70, 0.17], [0.70, 0.09, 0.63, 0.07, 0.63, 0], [1, 0]],
+      T = [function (u, v) { return [m + u, m - v]; }, function (u, v) { return [m + a + v, m + u]; }, function (u, v) { return [m + a - u, m + a + v]; }, function (u, v) { return [m - v, m + a - u]; }],
+      d = "M" + m + " " + m + " ", e, i, j, q, t;
+  for (e = 0; e < 4; e++) for (i = 0; i < S.length; i++) {
+    t = S[i]; d += t.length === 2 ? "L" : "C";
+    for (j = 0; j < t.length; j += 2) { q = T[e](t[j] * a, t[j + 1] * a * k[e]); d += q[0].toFixed(1) + " " + q[1].toFixed(1) + " "; }
+  }
+  return d + "Z";
+}
+function drawPcs() {
+  var a = sizePx() * 0.6, w = (a * 1.6).toFixed(1), h = "";
+  [[1, 1, 1, 1], [-1, -1, -1, -1], [1, 1, -1, -1]].forEach(function (k) {
+    h += '<svg width="' + w + '" height="' + w + '" viewBox="0 0 ' + w + " " + w + '" style="margin:0 6px"><path d="' + pcPath(k, a) + '" fill="none" stroke="#f4efe4" stroke-width="2" stroke-linejoin="round"/></svg>';
+  });
+  $("pcs").innerHTML = h;
+}
+function drawSz() { var g = geom(sizePx()); $("szv").textContent = psz() + " %  ·  " + g.c * g.r + " bitar"; drawPcs(); }
+$("bSm").onclick = function () { sset("rps_psz", Math.max(80, psz() - 2)); drawSz(); };
+$("bBg").onclick = function () { sset("rps_psz", Math.min(200, psz() + 2)); drawSz(); };
 drawSz();
 var DD = ["Alla bitar har egna, tydliga former, kanterna ligger först, bitarna snäpper lätt och konturerna syns väl.", "Bitarna har lite olika former och snäpper normalt.", "Alla knoppar ser likadana ut, konturerna är svaga och bitarna måste placeras ganska exakt."];
 function seg(id, labels, key, def, note) {
@@ -175,11 +195,14 @@ seg("segD", ["Lätt", "Medel", "Svår"], "rps_diff", 1, true);
 $("bSetBack").onclick = function () {
   $("smsg").textContent = ""; show(prev);
   if (prev === "pick" && !$("cards").children.length) loadPicks();
-  if (prev === "game") { liveDiff(); layout(); fit(complete ? 110 : 0); }   /* a new board size applies at once */
+  if (prev === "game") liveDiff();
 };
 var tc = $("tst");
 tc.checked = opt("rps_tst", 0) === 1;
 tc.onchange = function () { sset("rps_tst", tc.checked ? 1 : 0); };
+var tc2 = $("tst2");
+tc2.checked = opt("rps_tst2", 0) === 1;
+tc2.onchange = function () { sset("rps_tst2", tc2.checked ? 1 : 0); };
 $("ver").textContent = "Version " + document.querySelector('meta[name="build"]').content;
 
 /* ---------- picking pictures ---------- */
@@ -249,18 +272,12 @@ function loadPicks() {
 
 /* ---------- puzzle state ---------- */
 var stage = $("stage"), world = $("world"), board = $("board"), tray = $("tlist");
-var P = [], vs, hs, ov, oh, srcC, moves = 0, base = 0, t0 = 0, complete = false, view = { x: 0, y: 0, s: 1 };
+var P = [], vs, hs, ov, oh, srcC, srcI = null, srcM = null, moves = 0, base = 0, t0 = 0, complete = false, view = { x: 0, y: 0, s: 1 };
 
 function apply() { world.style.transform = "translate(" + view.x + "px," + view.y + "px) scale(" + view.s + ")"; }
-var BDX = 3;   /* black border left and right of the board; top and bottom have the 3 px stage borders */
-function layout() {
-  /* board size = size setting x the biggest board that fits next to a minimum-width list. The list takes the width that is left over. */
-  var W = window.innerWidth, H = window.innerHeight, lwMin = lwFor(TS),
-      sF = Math.min((W - lwMin - 2 * BDX) / GW, (H - 6) / GH), wst = Math.round(GW * sF * psz() / 100) + 2 * BDX, lw = Math.max(lwMin, W - wst);
-  $("tray").style.width = lw + "px"; stage.style.right = lw + "px";
-}
+function layout() { var lw = lwFor(TS); $("tray").style.width = lw + "px"; stage.style.right = lw + "px"; }
 function fit(h) {
-  var w = stage.clientWidth, hh = stage.clientHeight - (h || 0), s = Math.min((w - 2 * BDX) / GW, hh / GH);
+  var w = stage.clientWidth, hh = stage.clientHeight - (h || 0), s = Math.min(w / GW, hh / GH);
   view.s = s; view.x = (w - GW * s) / 2; view.y = (hh - GH * s) / 2; apply();
 }
 function setPos(p) { p.el.style.transform = "translate(" + (p.x - M) + "px," + (p.y - M) + "px)"; }
@@ -301,7 +318,8 @@ function drawPart(x, c0, r0) {
   if (sy < 0) { dy = -sy; sh += sy; sy = 0; }
   if (sx + sw > GW) sw = GW - sx;
   if (sy + sh > GH) sh = GH - sy;
-  x.drawImage(srcC, sx * R, sy * R, sw * R, sh * R, dx, dy, sw, sh);
+  if (srcI && srcM) x.drawImage(srcI, (sx * R - srcM.ox) / srcM.s, (sy * R - srcM.oy) / srcM.s, sw * R / srcM.s, sh * R / srcM.s, dx, dy, sw, sh);
+  else x.drawImage(srcC, sx * R, sy * R, sw * R, sh * R, dx, dy, sw, sh);
 }
 function mk(p, c) {
   c = c || document.createElement("canvas");
@@ -315,7 +333,7 @@ function mk(p, c) {
   x.closePath(); x.save(); x.clip();
   drawPart(x, c0, r0);
   x.restore();
-  x.lineJoin = "round"; x.lineWidth = 2; x.strokeStyle = "rgba(0,0,0," + [0.55, 0.4, 0.16][DIFF] + ")"; x.stroke();
+  x.lineJoin = "round"; x.lineWidth = 2; x.strokeStyle = "rgba(72,72,72," + [0.38, 0.28, 0.12][DIFF] + ")";   /* dark grey, milder than the old black */ x.stroke();
   return c;
 }
 /* a finished piece is kept as a plain image: hundreds of live canvases each cost the iPad a GPU layer and memory.
@@ -354,6 +372,7 @@ function makeSrc(img) {
   c.width = GW * R; c.height = GH * R; x = c.getContext("2d");
   s = Math.max(c.width / img.width, c.height / img.height); w = img.width * s; h = img.height * s;
   x.drawImage(img, (c.width - w) / 2, (c.height - h) / 2, w, h);
+  srcI = img; srcM = { s: s, ox: (c.width - w) / 2, oy: (c.height - h) / 2 };   /* pieces are cut from the picture itself */
   return c;
 }
 function tryLoad(list, cb) {
@@ -644,6 +663,13 @@ document.addEventListener("touchcancel", function () { tl = {}; }, TP);
 document.addEventListener("mousedown", function (e) { if (tOn() && Date.now() - lastT > 800) tp("m", e.clientX, e.clientY, true); }, true);
 document.addEventListener("mousemove", function (e) { if (tOn() && e.buttons && Date.now() - lastT > 800) tp("m", e.clientX, e.clientY, false); }, true);
 $("tClear").onclick = tclear;
+/* second test: a 25% yellow circle where a press happens, for 2 seconds (on every screen) */
+function mark(x, y) {
+  var d = document.createElement("div"); d.className = "ind press"; d.style.left = x + "px"; d.style.top = y + "px"; document.body.appendChild(d);
+  setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 2000);
+}
+document.addEventListener("touchstart", function (e) { if (!tc2.checked) return; for (var i = 0; i < e.changedTouches.length; i++) mark(e.changedTouches[i].clientX, e.changedTouches[i].clientY); }, TP);
+document.addEventListener("mousedown", function (e) { if (tc2.checked && Date.now() - lastT > 800) mark(e.clientX, e.clientY); }, true);
 window.addEventListener("resize", function () { if (tOn()) tfix(); });
 /* pinch-zoom is blocked here instead of cancelling every touch */
 document.addEventListener("gesturestart", function (e) { e.preventDefault(); });

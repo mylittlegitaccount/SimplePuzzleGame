@@ -18,12 +18,12 @@ At start (and whenever the app is reopened) the game fetches the page from GitHu
 - Themes: animals 25%, flowers and plants 25%, landscapes 25%, art 15%, cultural buildings 10%. The fourth picture on the selection screen is blurred, as a surprise.
 
 ## Settings
-- **Bitstorlek:** piece size from 80% to 200% in steps of 2% (100% is a piece about 54 px wide, roughly 240 pieces on an iPad mini 2). The board always fills the screen minus the list, so the number of pieces follows the size, and the pieces are only very slightly rectangular so the grid fits exactly. The picture is cropped to match the screen shape. Applies to the next new puzzle; an unfinished puzzle keeps its own size and can be continued.
+- **Bitstorlek:** the size of the board, from 50% to 100% in steps of 2%. 100% means the board fills all the room next to the list (this is also the size that decides how many pieces a new puzzle has, roughly 240 on an iPad mini 2). Smaller values shrink the board: a black border grows around it and the list gets wider to use the room. The number of pieces never changes with this setting, so a puzzle in progress can be continued with a new size; the change applies when you leave settings.
 - **Svårighet:** piece count is separate.
   - Lätt: every piece has its own clearly different shape, edge pieces come first in the list, pieces snap from far away, outlines are clear.
   - Medel: slightly varied shapes, normal snapping.
   - Svår: all knobs look identical, faint outlines, pieces must be placed quite precisely.
-- Settings never delete an unfinished puzzle. Changing the difficulty updates the snap distance and the outlines of a running puzzle at once; the piece shapes and the piece size change with the next new puzzle.
+- Settings never delete an unfinished puzzle. Changing the difficulty updates the snap distance and the outlines of a running puzzle at once; the piece shapes change with the next new puzzle. Changing the size (board size) also applies at once.
 - **Test (visa beröringspunkter):** a checkbox, see "Test checkbox" below.
 
 ## Playing

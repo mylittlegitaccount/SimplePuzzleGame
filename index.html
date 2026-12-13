@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <!-- VERSION NOTE FOR ANY AI OR PERSON WHO EDITS THIS FILE: the version below is shown in the settings and is what the auto-update compares.
      Whenever you change anything in this file, increase the version by 0.01 (1.00 -> 1.01 -> 1.02 ...). If you do not, installed copies will not update. -->
-<meta name="build" content="1.00">
+<meta name="build" content="1.01">
 <meta name="apple-mobile-web-app-title" content="Simple Puzzle">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
@@ -28,7 +28,7 @@ h1{position:absolute;top:44px;left:0;right:0;margin:0;text-align:center;font:700
 .card{position:relative;width:22vw;height:28vw;max-height:300px;margin:0 1vw 22px;border:4px solid #f2c14e;border-radius:10px;overflow:hidden;background:#10191f}
 .card img{width:100%;height:100%;object-fit:cover;display:block}
 #msg,#smsg{min-height:30px;margin:14px 20px 0;text-align:center;font-weight:400;color:#cfd9de}
-#stage{position:absolute;left:0;top:0;bottom:0;right:128px;overflow:hidden;background:#22323d;border-top:3px solid #000;border-bottom:3px solid #000}
+#stage{position:absolute;left:0;top:0;bottom:0;right:128px;overflow:hidden;background:#000;border-top:3px solid #000;border-bottom:3px solid #000}
 #world{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0}
 #board{position:absolute;left:0;top:0;width:900px;height:600px;background:#2e434f;outline:3px dashed #5d7886;outline-offset:6px}
 .p{position:absolute;left:0;top:0}
@@ -81,9 +81,9 @@ body.t #cv,body.t #tInfo,body.t #tInfo2,body.t #tClear{display:block}
 <div id="set" class="scr">
 <div class="mid col"><div id="keyrow" class="col2"><div>Pixabay API-nyckel (valfri)</div>
 <div class="row"><input id="key" autocomplete="off" autocapitalize="off" autocorrect="off"></div></div>
-<div class="lbl">Bitstorlek</div><div class="row"><button class="btn sm" id="bSm">&minus;</button><span id="szv"></span><button class="btn sm" id="bBg">+</button></div><p class="note">Gäller nästa nya pussel. Ett pågående pussel fortsätter som det är.</p>
+<div class="lbl">Bitstorlek</div><div class="row"><button class="btn sm" id="bSm">&minus;</button><span id="szv"></span><button class="btn sm" id="bBg">+</button></div><p class="note">Ändrar bara hur stort brädet är (en svart kant växer runt det och listan blir bredare). Antalet bitar ändras inte, så ett pågående pussel kan fortsätta med ny storlek.</p>
 <div class="lbl">Svårighet</div><div class="seg" id="segD"></div><p id="ddesc"></p><p class="note2">Snäppavstånd och konturer ändras direkt i ett pågående pussel. Formerna ändras först i nästa nya pussel.</p>
-<label class="chk"><input type="checkbox" id="tst">Test (visa beröringspunkter)</label><p id="smsg"></p><div id="ver" style="opacity:.6;font-size:18px;margin-top:4px"></div></div>
+<label class="chk"><input type="checkbox" id="tst">Test (visa beröringspunkter)</label><p id="smsg"></p><div id="ver" style="opacity:.6;font-size:18px;margin-top:4px"></div><div id="updst" style="opacity:.6;font-size:16px"></div></div>
 <button class="rnd br" id="bSetBack">&larr;</button></div>
 
 <div id="game" class="scr">
@@ -98,15 +98,15 @@ body.t #cv,body.t #tInfo,body.t #tInfo2,body.t #tClear{display:block}
 'use strict';
 var R = 1.5, TOLK = [0.35, 0.25, 0.15], BASE = 54, COLS, ROWS, CW, CH, SZ, M, PW, PH, TS, TOL, GW = 900, GH = 600, DIFF = 1, keyOK = null;
 function opt(k, d) { var v = sget(k); return v === null ? d : +v; }
-function psz() { return opt("rps_psz", 100); }
-function sizePx() { return Math.round(BASE * psz() / 100); }
+function psz() { return Math.max(50, Math.min(100, opt("rps_psz", 100))); }   /* board size in percent; 100 = the board fills the room next to the list */
+function sizePx() { return BASE; }   /* the number of pieces never depends on the size setting */
 function ts0(S) { return Math.min(110, Math.round((S + 2 * Math.round(S * 0.32)) * 0.9)); }
 function tsFor(S) { return Math.max(30, Math.min(150, Math.round(ts0(S) * (1 + 0.02 * opt("rps_tk", 0))))); }
 function lwFor(ts) { return Math.max(96, ts + 18); }
 function setTS() { TS = tsFor(SZ); }
 /* the grid fills the screen minus the list (and the 2 x 3 px black borders); pieces are as square as the fit allows */
 function geom(S) {
-  var lw = lwFor(tsFor(S)), aw = window.innerWidth - lw, ah = window.innerHeight - 6,
+  var lw = lwFor(ts0(S)), aw = window.innerWidth - lw, ah = window.innerHeight - 6,
       c = Math.max(2, Math.round(aw / S)), r = Math.max(2, Math.round(ah / S));
   return { c: c, r: r, cw: Math.floor(aw / c), ch: Math.floor(ah / r) };
 }
@@ -151,9 +151,9 @@ function checkKey(cb) {
     .catch(function (e) { cb(false, e && e.message === "bad" ? "bad" : "net"); });
 }
 kin.oninput = function () { sset("rps_key", kin.value.replace(/\s/g, "")); $("smsg").textContent = "Kontrollerar…"; clearTimeout(kt); kt = setTimeout(function () { checkKey(keyMsg); }, 700); };
-function drawSz() { var g = geom(sizePx()); $("szv").textContent = psz() + " %  ·  ca " + g.c * g.r + " bitar"; }
-$("bSm").onclick = function () { sset("rps_psz", Math.max(80, psz() - 2)); drawSz(); };
-$("bBg").onclick = function () { sset("rps_psz", Math.min(200, psz() + 2)); drawSz(); };
+function drawSz() { var g = geom(sizePx()); $("szv").textContent = psz() + " %  ·  " + g.c * g.r + " bitar i nya pussel"; }
+$("bSm").onclick = function () { sset("rps_psz", Math.max(50, psz() - 2)); drawSz(); };
+$("bBg").onclick = function () { sset("rps_psz", Math.min(100, psz() + 2)); drawSz(); };
 drawSz();
 var DD = ["Alla bitar har egna, tydliga former, kanterna ligger först, bitarna snäpper lätt och konturerna syns väl.", "Bitarna har lite olika former och snäpper normalt.", "Alla knoppar ser likadana ut, konturerna är svaga och bitarna måste placeras ganska exakt."];
 function seg(id, labels, key, def, note) {
@@ -175,7 +175,7 @@ seg("segD", ["Lätt", "Medel", "Svår"], "rps_diff", 1, true);
 $("bSetBack").onclick = function () {
   $("smsg").textContent = ""; show(prev);
   if (prev === "pick" && !$("cards").children.length) loadPicks();
-  if (prev === "game") liveDiff();
+  if (prev === "game") { liveDiff(); layout(); fit(complete ? 110 : 0); }   /* a new board size applies at once */
 };
 var tc = $("tst");
 tc.checked = opt("rps_tst", 0) === 1;
@@ -252,9 +252,15 @@ var stage = $("stage"), world = $("world"), board = $("board"), tray = $("tlist"
 var P = [], vs, hs, ov, oh, srcC, moves = 0, base = 0, t0 = 0, complete = false, view = { x: 0, y: 0, s: 1 };
 
 function apply() { world.style.transform = "translate(" + view.x + "px," + view.y + "px) scale(" + view.s + ")"; }
-function layout() { var lw = lwFor(TS); $("tray").style.width = lw + "px"; stage.style.right = lw + "px"; }
+var BDX = 3;   /* black border left and right of the board; top and bottom have the 3 px stage borders */
+function layout() {
+  /* board size = size setting x the biggest board that fits next to a minimum-width list. The list takes the width that is left over. */
+  var W = window.innerWidth, H = window.innerHeight, lwMin = lwFor(TS),
+      sF = Math.min((W - lwMin - 2 * BDX) / GW, (H - 6) / GH), wst = Math.round(GW * sF * psz() / 100) + 2 * BDX, lw = Math.max(lwMin, W - wst);
+  $("tray").style.width = lw + "px"; stage.style.right = lw + "px";
+}
 function fit(h) {
-  var w = stage.clientWidth, hh = stage.clientHeight - (h || 0), s = Math.min(w / GW, hh / GH);
+  var w = stage.clientWidth, hh = stage.clientHeight - (h || 0), s = Math.min((w - 2 * BDX) / GW, hh / GH);
   view.s = s; view.x = (w - GW * s) / 2; view.y = (hh - GH * s) / 2; apply();
 }
 function setPos(p) { p.el.style.transform = "translate(" + (p.x - M) + "px," + (p.y - M) + "px)"; }
@@ -666,20 +672,33 @@ checkKey(function (ok, why) {
 })();
 </script>
 <script>
-/* auto-update: if the page on GitHub has a different build id than the one running, load it (checked at start and when the app is reopened) */
+/* auto-update: if the page on GitHub has a different version than the one running, load it.
+   Checked at start, when the app is reopened or touched again, and every 30 s while not in a puzzle. The result is shown in the settings. */
 (function () {
-  try {
-    var path = location.pathname, mine = document.querySelector('meta[name="build"]').content;
-    var check = function () {
-      if (!window.fetch || (window.updOK && !window.updOK())) return;
-      fetch(path + "?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.text(); }).then(function (t) {
-        var m = t.match(/name="build" content="([^"]+)"/), last = +(localStorage.getItem("upd") || 0);
-        if (m && m[1] !== mine && Date.now() - last > 20000) { localStorage.setItem("upd", Date.now()); location.replace(path + "?v=" + encodeURIComponent(m[1])); }
-      }).catch(function () {});
-    };
-    check();
-    document.addEventListener("visibilitychange", function () { if (!document.hidden) check(); });
-  } catch (e) {}
+  var path = location.pathname, mine = "", lastRun = 0;
+  function say(t) { var e = document.getElementById("updst"); if (e) e.textContent = "Uppdatering: " + t; }
+  try { mine = document.querySelector('meta[name="build"]').content; } catch (e) {}
+  function check(force) {
+    var now = Date.now();
+    if (!window.fetch || (window.updOK && !window.updOK())) return;
+    if (!force && now - lastRun < 15000) return;
+    lastRun = now; say("kontrollerar…");
+    fetch(path + "?t=" + now, { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.text(); }).then(function (t) {
+      var m = t.match(/name="build" content="([^"]+)"/), last = 0;
+      try { last = +(localStorage.getItem("upd") || 0); } catch (e) {}
+      if (!m) { say("hittade ingen version på servern"); return; }
+      if (m[1] === mine) { say("du har senaste versionen (" + mine + "), kontrollerad " + new Date().toTimeString().slice(0, 5)); return; }
+      if (now - last < 20000) { say("ny version " + m[1] + " finns, väntar en stund"); return; }
+      try { localStorage.setItem("upd", now); } catch (e) {}
+      say("laddar " + m[1] + "…"); location.replace(path + "?v=" + encodeURIComponent(m[1]));
+    }).catch(function (e) { say("fel: " + (e && e.message)); });
+  }
+  check(true);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) check(true); });
+  window.addEventListener("pageshow", function () { check(true); });
+  window.addEventListener("focus", function () { check(false); });
+  document.addEventListener("touchstart", function () { check(false); }, { passive: true, capture: true });
+  setInterval(function () { check(false); }, 30000);
 })();
 </script>
 </body>
